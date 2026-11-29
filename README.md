@@ -2,7 +2,7 @@
 
 Aplicação web desenvolvida para a disciplina de **Tecnologia em Desenvolvimento de Internet II**, do IFSULDEMINAS - Campus Machado.
 
-O Multiverside adapta a proposta do projeto **PixelPet Rescue** para uma central de gerenciamento e adoção de personagens fictícios de filmes, séries, livros, quadrinhos e outros universos.
+O Multiverside adapta a proposta do projeto **PixelPet Rescue** para uma coleção de personagens fictícios com um modo de jogo de corrida e recrutamento por moedas.
 
 🔗 **Aplicação publicada:** https://multiverside.vercel.app/
 📄 **Relatório de planejamento (Etapa 1):** https://docs.google.com/document/d/1iB9yvL__B5LbhoVHbMfgS8dnIAKA36A4eyBN6UNZkic/edit?usp=sharing
@@ -11,7 +11,7 @@ O Multiverside adapta a proposta do projeto **PixelPet Rescue** para uma central
 
 | Integrante | Responsabilidades |
 |---|---|
-| Luís Ferreira | Funcionalidades e adoção, desafios e integração, testes e documentação |
+| Luís Ferreira | Funcionalidades e recrutamento, desafios e integração, testes e documentação |
 | Maria Cecília | Dados e criaturas, interface e componentes, testes e documentação |
 
 Turma: 2° Período de Sistemas de Informação
@@ -24,6 +24,7 @@ Praticar JavaScript moderno, React, componentes, estados, eventos, objetos, arra
 
 - React 19
 - JavaScript ES6+
+- Phaser 3 (primeiro minigame)
 - Vite
 - CSS (um arquivo por componente)
 - Font Awesome
@@ -55,10 +56,10 @@ Cada personagem é um objeto e a coleção é um array, em `src/data/personagens
 | `id` | número | Identificador único. Os personagens cadastrados usam `Date.now()` |
 | `nome` | texto | Nome do personagem (não pode se repetir) |
 | `especie` | texto | Super, Humano, Vampiro ou Lobisomem |
-| `energia` | número | Poder, de 0 a 100 |
+| `energia` | número | Energia atual, de 0 a 100 |
 | `personalidade` | texto | Ex.: Corajosa, Impulsivo |
 | `raridade` | texto | Comum, Raro, Épico ou Lendário |
-| `status` | texto | "Disponível" ou "Adotado" |
+| `status` | texto | Campo legado da coleção; o recrutamento do jogo é salvo no progresso do jogador |
 | `imagem` | texto | Caminho local, em `public/img` |
 | `obra` | texto | Universo de origem (The Boys, Crepúsculo, Marvel...) |
 | `favorito` | booleano | Marcado pelo usuário |
@@ -72,8 +73,8 @@ Os dados iniciais reúnem personagens de **The Boys**, **Crepúsculo** e **Marve
 - Pesquisa por nome
 - Filtros por obra, espécie, personalidade, raridade e status
 - Favoritos
-- Adoção com atualização de status
-- Menu "Adotados" para ver apenas os adotados
+- Recrutamento de personagens por moedas nos cards da coleção
+- Menu "Recrutados" para ver os personagens disponíveis na equipe
 - Interação com o personagem
 - Edição no próprio cartão
 - Remoção com confirmação
@@ -86,20 +87,32 @@ Os dados iniciais reúnem personagens de **The Boys**, **Crepúsculo** e **Marve
 - Menu de navegação, com ícone de hambúrguer em telas pequenas
 - Interface responsiva
 
-## 🏠 Regras da central de adoção
+## 🏠 Regras da coleção e do recrutamento
 
-- Todo personagem cadastrado começa como **Disponível**.
-- O botão **Adotar** muda o status para **Adotado** e mostra uma mensagem de sucesso.
-- Depois de adotado, o botão fica desabilitado, o que impede uma segunda adoção.
-- Os adotados têm destaque visual no cartão e podem ser vistos pelo menu **Adotados** (ou pelo filtro de status).
-- O contador de adoções fica no **Painel do abrigo**, aberto por padrão, e é recalculado a cada ação.
+- Hughie Campbell e Luz-Estrela começam recrutados sem custo.
+- Os demais personagens de universos liberados são recrutados pelo botão com moedas no card da coleção; sem saldo suficiente, o botão fica desabilitado.
+- Personagens de universos ainda bloqueados mostram um cadeado e o requisito de pontuação.
+- O painel de jogos lista apenas personagens recrutados e liberados para jogar.
+- O Painel do abrigo mostra os totais de personagens recrutados e não recrutados.
 
 Outras regras gerais:
 
-- O poder deve estar entre 0 e 100.
+- A energia deve estar entre 0 e 100.
 - Não é permitido cadastrar ou editar um personagem com nome já existente.
 - Nome, obra e personalidade são obrigatórios no cadastro.
-- **Interagir** aumenta o poder em 5 pontos, limitado a 100.
+- **Interagir** só pode ser usado com personagens recrutados e recupera 20 pontos de energia, até 100, para um único personagem por dia.
+
+## 🏃 Primeiro minigame: corrida
+
+- A corrida tem três pistas. Use as setas, `A` e `D`, os botões na tela ou toque no lado desejado para trocar de pista.
+- Desvie dos obstáculos e colete moedas. A corrida fica mais rápida com o tempo.
+- Uma colisão consome 25 pontos de energia para proteger o personagem. Se ele não tiver pelo menos 25 pontos, a corrida termina.
+- A pontuação e as moedas coletadas são somadas ao progresso local do jogador.
+- Hughie Campbell e Luz-Estrela são os personagens disponíveis no início.
+- A pontuação acumulada libera Crepúsculo aos 12.000 pontos e Marvel aos 30.000 pontos; The Boys fica aberto desde o início. Um universo liberado continua aberto.
+- Os outros personagens podem ser recrutados com moedas: Comum custa 125, Raro 225, Épico 350 e Lendário 500.
+- Pontuação, moedas, personagens recrutados e personagem selecionado ficam salvos no navegador.
+- O motor do jogo é carregado quando a corrida começa; os menus, o catálogo e a persistência continuam sob responsabilidade do React.
 
 ## 🌟 Desafios extras selecionados
 
@@ -116,8 +129,8 @@ Não foram escolhidos: Hora de cuidar, Adoção com história, Conquistas do cui
 ### Integrações entre desafios
 
 - **Favoritos + Abrigo com memória:** ao favoritar ou desfavoritar um personagem, a alteração é salva no `localStorage` e permanece após recarregar a página.
-- **Adoção + Painel do abrigo:** ao adotar, os totais de disponíveis e adotados são recalculados e exibidos na hora.
-- **Adoção + Encontre seu companheiro:** o menu "Adotados" ativa o filtro de status e mostra só os adotados.
+- **Recrutamento + Painel do abrigo:** ao recrutar, os totais de não recrutados e recrutados são recalculados e exibidos na hora.
+- **Recrutamento + Encontre seu companheiro:** o menu "Recrutados" ativa o filtro e mostra só os personagens da equipe.
 
 ## 🧪 Regras e testes dos desafios
 
@@ -133,7 +146,7 @@ Cada caso abaixo foi executado com **testes automatizados** (Vitest + Testing Li
 
 ### 2. Meus favoritos
 
-- **Regra:** o botão de coração alterna o personagem entre favorito e não favorito. O botão "Meus favoritos" (ou o menu Favoritos) mostra só os favoritos. Favoritar não altera espécie, poder, raridade nem status.
+- **Regra:** o botão de coração alterna o personagem entre favorito e não favorito. O botão "Meus favoritos" (ou o menu Favoritos) mostra só os favoritos. Favoritar não altera espécie, energia, raridade nem status.
 - **Teste esperado:** favoritar o Thor, ativar o filtro e recarregar a página: ele continua favorito e aparece na lista de favoritos.
   - Resultado obtido: ✅ passou.
 - **Exceção:** com o filtro ativo e nenhum favorito, aparece "Nenhum personagem encontrado."; ao desfavoritar, o personagem continua na coleção principal.
@@ -150,15 +163,15 @@ Cada caso abaixo foi executado com **testes automatizados** (Vitest + Testing Li
 ### 4. Abrigo com memória
 
 - **Regra:** personagens, nome do abrigo, nome do usuário e tema são salvos no `localStorage` a cada alteração. Uma chave de versão atualiza a lista inicial sem perder os personagens cadastrados pelo usuário.
-- **Teste esperado:** cadastrar um personagem, favoritar outro e adotar um terceiro; após recarregar, tudo é recuperado.
+- **Teste esperado:** cadastrar um personagem, favoritar outro e recrutar um terceiro com moedas; após recarregar, dados e equipe são recuperados.
   - Resultado obtido: ✅ passou.
 - **Exceção:** se o dado salvo estiver corrompido, o app carrega a lista inicial sem impedir a abertura.
   - Resultado obtido: ✅ passou.
 
 ### 5. Painel do abrigo
 
-- **Regra:** os totais (personagens, disponíveis, adotados, favoritos e por espécie) são calculados a partir da lista atual, nunca digitados manualmente.
-- **Teste esperado:** ao adotar um personagem, Disponíveis diminui em 1 e Adotados aumenta em 1.
+- **Regra:** os totais (personagens, não recrutados, recrutados, favoritos e por espécie) são calculados a partir da lista e do progresso do jogador.
+- **Teste esperado:** ao recrutar um personagem, o saldo diminui pelo preço e os totais de recrutados são atualizados.
   - Resultado obtido: ✅ passou.
 - **Exceção:** remover o único personagem de uma espécie (Lobisomem) faz essa espécie sair do painel, e remover todos deixa os contadores em zero, sem valores negativos.
   - Resultado obtido: ✅ passou.
@@ -173,19 +186,19 @@ Cada caso abaixo foi executado com **testes automatizados** (Vitest + Testing Li
 | `7da055e` | 07/10 | Luís | Filtros de pesquisa, campo de obra e gerenciamento de personagens |
 | `e6d8738` | 08/10 | Luís | Refatoração do código, persistência mais segura e novos dados |
 | `f25f649` | 10/10 | Luís | Imagens dos personagens e painel aberto por padrão |
-| atual | 10/10 | Dupla | Menu hambúrguer, filtro de adotados, nome do abrigo vazio e README completo |
+| atual | 10/10 | Dupla | Menu hambúrguer, filtro de recrutados, nome do abrigo vazio e README completo |
 
 ### Melhorias e correções feitas ao longo das versões
 
 - **Obra deixou de ser fixa (`7da055e`):** no início, todo personagem cadastrado ficava como "The Boys". Agora a obra é um campo do formulário e virou filtro.
-- **Validação numérica (`e6d8738`):** o poder passou a ser convertido com `Number()` antes de comparar com 0 e 100, evitando comparar texto com número.
+- **Validação numérica (`e6d8738`):** a energia passou a ser convertida com `Number()` antes de comparar com 0 e 100, evitando comparar texto com número.
 - **Estado sempre atualizado (`e6d8738`):** as ações passaram a usar `setPersonagens((lista) => ...)`, que parte da lista mais recente e evita sobrescrever alterações.
 - **Persistência mais segura (`e6d8738`):** leitura do `localStorage` com `try/catch`, para não quebrar com dado inválido, e chave de versão que atualiza a lista inicial preservando os cadastrados.
 - **Busca melhor (`e6d8738`):** comparação com `toLocaleLowerCase("pt-BR")`, ignorando maiúsculas e minúsculas, e opções de filtro geradas dos dados.
 - **Imagem com alternativa (`298ecf9`):** quando a imagem não carrega (`onError`), o cartão mostra a inicial do nome em vez de ficar vazio.
 - **Contador visível (`f25f649`):** o painel passou a abrir por padrão para que o contador de adoções apareça logo na entrada.
 - **Navegação no celular:** o menu virou ícone de hambúrguer em telas de até 700 px.
-- **Adotados em destaque:** novo menu e filtro de status para visualizar só os adotados.
+- **Recrutados em destaque:** menu e filtro de status para ver só os personagens recrutados.
 
 ## 🐞 Erro encontrado, causa e correção
 
@@ -221,7 +234,7 @@ public/
 
 ## 🤖 Uso de IA
 
-A IA foi utilizada como apoio ao planejamento, à revisão dos requisitos, à análise do código, à identificação de inconsistências (como o erro dos caminhos de imagem), à criação do menu hambúrguer e do filtro de adotados, à elaboração dos testes automatizados e à redação desta documentação.
+A IA foi utilizada como apoio ao planejamento, à revisão dos requisitos, à análise do código, à identificação de inconsistências (como o erro dos caminhos de imagem), à criação do menu hambúrguer e do filtro de recrutados, à elaboração dos testes automatizados e à redação desta documentação.
 
 As sugestões foram adaptadas ao projeto e verificadas por revisão do código, pelos comandos `npm run lint` e `npm run build`, pelos testes automatizados e pela execução da aplicação no navegador. A dupla se compromete a explicar o código entregue e a alterar regras na apresentação sem consulta à IA.
 

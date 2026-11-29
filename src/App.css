@@ -143,7 +143,7 @@
 /* Painel de estatísticas. */
 .painel-grade {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -151,7 +151,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 14px 16px;
+  padding: 10px 12px;
   border-radius: var(--raio-pequeno);
   background: var(--cor-superficie-2);
 }
@@ -162,20 +162,20 @@
 }
 
 .painel-item strong {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   line-height: 1.1;
   color: var(--cor-destaque);
 }
 
 .painel-item span:last-child {
   color: var(--cor-texto-suave);
-  font-size: .85rem;
+  font-size: .8rem;
 }
 
-/* Duas colunas no desktop. */
+/* As áreas do abrigo mantêm o mesmo alinhamento e largura dos demais painéis. */
 .colunas {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -240,6 +240,88 @@
   border-radius: var(--raio);
 }
 
+/* Área inicial do jogo, mantendo os tokens e o estilo dos cartões existentes. */
+.area-jogo h3 { margin: 22px 0 12px; }
+.texto-suave { margin: 5px 0 0; color: var(--cor-texto-suave); }
+.progresso-jogo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.progresso-jogo > div {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border-radius: var(--raio-pequeno);
+  background: var(--cor-superficie-2);
+}
+.progresso-jogo > div > i { margin-bottom: 5px; color: var(--cor-destaque); font-size: 1.05rem; }
+.progresso-jogo strong { color: var(--cor-destaque); font-size: 1.6rem; }
+.progresso-jogo span { color: var(--cor-texto-suave); font-size: .875rem; }
+.personagens-cabecalho-acoes { display: flex; align-items: center; gap: 14px; }
+.saldo-colecao { color: var(--cor-lendario); font-weight: 700; white-space: nowrap; }
+.selecao-personagem .selecao-personagem-acao { flex: 0 0 auto; color: var(--cor-destaque); font-size: .85rem; font-weight: 700; }
+.selecao-personagem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px;
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 2px solid var(--cor-borda);
+  text-align: left;
+}
+.selecao-personagem:hover,
+.selecao-personagem.selecionado { color: var(--cor-texto); background: var(--cor-destaque-suave); border-color: var(--cor-destaque); }
+.selecao-personagem img { width: 64px; height: 64px; object-fit: cover; object-position: top; border-radius: var(--raio-pequeno); }
+.selecao-personagem span { display: flex; flex: 1; flex-direction: column; }
+.selecao-personagem small { color: var(--cor-texto-suave); font-weight: 400; }
+.selecao-personagem > i { color: var(--cor-destaque); opacity: 0; }
+.selecao-personagem.selecionado > i { opacity: 1; }
+.nota-jogo { margin: 18px 0 0; padding: 12px; color: var(--cor-texto-suave); background: var(--cor-superficie-2); border-radius: var(--raio-pequeno); }
+.selecao-corredor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+.selecao-inicial {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--cor-destaque);
+  border-radius: var(--raio-pequeno);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.resumo-corredor {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 14px;
+  background: var(--cor-superficie-2);
+  border-radius: var(--raio-pequeno);
+}
+.resumo-corredor p { margin: 0; }
+.resumo-corredor small { color: var(--cor-texto-suave); }
+.botao-iniciar-corrida { width: 100%; }
+.resultado-corrida {
+  margin: 16px 0;
+  padding: 20px;
+  text-align: center;
+  background: var(--cor-superficie-2);
+  border-radius: var(--raio);
+}
+.resultado-corrida h3 { margin-top: 0; }
+.corrida-em-andamento { margin-top: 16px; }
+.corrida-em-andamento .lista-topo { align-items: center; }
+.corrida-em-andamento h3 { margin: 0; }
+
 /* Feedback das ações. */
 .mensagem-sucesso {
   display: flex;
@@ -290,12 +372,14 @@
 
 /* Responsividade para tablet e celular. */
 @media (max-width: 900px) {
-  .colunas {
-    grid-template-columns: 1fr;
-  }
+  .painel-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .colunas { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 700px) {
+  .painel-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .selecao-corredor { grid-template-columns: minmax(0, 1fr); }
+
   .cabecalho {
     padding-top: 20px;
   }

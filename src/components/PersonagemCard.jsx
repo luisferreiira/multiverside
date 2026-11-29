@@ -6,29 +6,53 @@ function paraClasse(texto) {
   return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-function PersonagemCard({ personagem, onAdotar, onInteragir, onEditar, onRemover, onFavoritar }) {
-  const adotado = personagem.status === "Adotado";
+function PersonagemCard({
+  personagem,
+  recrutado,
+  universo,
+  universoAberto,
+  moedas,
+  precoRecrutamento,
+  onRecrutar,
+  onInteragir,
+  onEditar,
+  onRemover,
+  onFavoritar,
+  interacaoUsadaHoje,
+}) {
   const [editando, setEditando] = useState(false);
   const [mostrarDetalhes, setMostrarDetalhes] = useState(false);
   const [nome, setNome] = useState(personagem.nome);
+  const [obra, setObra] = useState(personagem.obra);
+  const [especie, setEspecie] = useState(personagem.especie);
+  const [raridade, setRaridade] = useState(personagem.raridade);
   const [energia, setEnergia] = useState(personagem.energia);
   const [personalidade, setPersonalidade] = useState(personagem.personalidade);
   const [erro, setErro] = useState("");
   const [imagemComErro, setImagemComErro] = useState(false);
+  const temImagem = personagem.imagem && !imagemComErro;
+  const podeRecrutar = universoAberto && !recrutado && moedas >= precoRecrutamento;
+  const podeInteragir = recrutado && !interacaoUsadaHoje && Number(personagem.energia) < 100;
+  const statusJogo = !universoAberto
+    ? "Universo bloqueado"
+    : recrutado ? "Recrutado" : "Disponível para recrutar";
 
   /* Lógica de salvar a edição do card. */
   function salvar() {
-    if (nome.trim() === "" || personalidade.trim() === "") {
-      setErro("Preencha nome e personalidade.");
+    if (!nome.trim() || !obra.trim() || !personalidade.trim()) {
+      setErro("Preencha nome, obra e personalidade.");
       return;
     }
     if (energia === "" || Number(energia) < 0 || Number(energia) > 100) {
-      setErro("O poder deve estar entre 0 e 100.");
+      setErro("A energia deve estar entre 0 e 100.");
       return;
     }
 
     const erroDoApp = onEditar(personagem.id, {
       nome: nome.trim(),
+      obra: obra.trim(),
+      especie,
+      raridade,
       energia: Number(energia),
       personalidade: personalidade.trim(),
     });
@@ -43,6 +67,9 @@ function PersonagemCard({ personagem, onAdotar, onInteragir, onEditar, onRemover
   /* Cancela a edição e restaura os dados originais. */
   function cancelar() {
     setNome(personagem.nome);
+    setObra(personagem.obra);
+    setEspecie(personagem.especie);
+    setRaridade(personagem.raridade);
     setEnergia(personagem.energia);
     setPersonalidade(personagem.personalidade);
     setErro("");
@@ -51,24 +78,41 @@ function PersonagemCard({ personagem, onAdotar, onInteragir, onEditar, onRemover
 
   if (editando) {
     return (
-      <div className="card card-edicao">
+      <form className="card card-edicao" onSubmit={(e) => { e.preventDefault(); salvar(); }}>
+        <div className={`card-imagem raridade-${paraClasse(personagem.raridade)}`}>
+          {temImagem ? (
+            <img src={personagem.imagem} alt={`Imagem de ${personagem.nome}`} onError={() => setImagemComErro(true)} />
+          ) : (
+            <span className="card-inicial" aria-hidden="true">{personagem.nome.charAt(0).toUpperCase()}</span>
+          )}
+          <span className={`selo selo-raridade raridade-${paraClasse(personagem.raridade)}`}>{personagem.raridade}</span>
+        </div>
         <h3 className="card-titulo">Editar personagem</h3>
-        <label className="card-campo"><span>Nome</span><input value={nome} onChange={(e) => setNome(e.target.value)} /></label>
-        <label className="card-campo"><span>Poder (0 a 100)</span><input type="number" min="0" max="100" value={energia} onChange={(e) => setEnergia(e.target.value)} /></label>
-        <label className="card-campo"><span>Personalidade</span><input value={personalidade} onChange={(e) => setPersonalidade(e.target.value)} /></label>
+        <label className="card-campo"><span>Nome</span><input value={nome} onChange={(e) => setNome(e.target.value)} required /></label>
+        <label className="card-campo"><span>Obra / Universo</span><input value={obra} onChange={(e) => setObra(e.target.value)} required /></label>
+        <label className="card-campo"><span>Espécie</span>
+          <select value={especie} onChange={(e) => setEspecie(e.target.value)}>
+            <option>Super</option><option>Humano</option><option>Vampiro</option><option>Lobisomem</option>
+          </select>
+        </label>
+        <label className="card-campo"><span>Raridade</span>
+          <select value={raridade} onChange={(e) => setRaridade(e.target.value)}>
+            <option>Comum</option><option>Raro</option><option>Épico</option><option>Lendário</option>
+          </select>
+        </label>
+        <label className="card-campo"><span>Energia (0 a 100)</span><input type="number" min="0" max="100" value={energia} onChange={(e) => setEnergia(e.target.value)} required /></label>
+        <label className="card-campo"><span>Personalidade</span><input value={personalidade} onChange={(e) => setPersonalidade(e.target.value)} required /></label>
         {erro && <p className="mensagem-erro">{erro}</p>}
         <div className="card-acoes">
-          <button onClick={salvar}><i className="fa-solid fa-check" /> Salvar</button>
-          <button className="botao-secundario" onClick={cancelar}><i className="fa-solid fa-xmark" /> Cancelar</button>
+          <button type="submit"><i className="fa-solid fa-check" /> Salvar</button>
+          <button type="button" className="botao-secundario" onClick={cancelar}><i className="fa-solid fa-xmark" /> Cancelar</button>
         </div>
-      </div>
+      </form>
     );
   }
 
-  const temImagem = personagem.imagem && !imagemComErro;
-
   return (
-    <article className={adotado ? "card card-adotado" : "card"}>
+    <article className={`card${recrutado ? " card-recrutado" : ""}${!universoAberto ? " card-universo-bloqueado" : ""}`}>
       {/* Imagem do personagem ou inicial como fallback. */}
       <div className={`card-imagem raridade-${paraClasse(personagem.raridade)}`}>
         {temImagem ? (
@@ -77,6 +121,11 @@ function PersonagemCard({ personagem, onAdotar, onInteragir, onEditar, onRemover
           <span className="card-inicial" aria-hidden="true">{personagem.nome.charAt(0).toUpperCase()}</span>
         )}
         <span className={`selo selo-raridade raridade-${paraClasse(personagem.raridade)}`}>{personagem.raridade}</span>
+        {!universoAberto && (
+          <span className="card-cadeado" aria-label={`Universo bloqueado: ${universo?.nome || personagem.obra}`}>
+            <i className="fa-solid fa-lock" aria-hidden="true" />
+          </span>
+        )}
       </div>
 
       <div className="card-corpo">
@@ -96,10 +145,14 @@ function PersonagemCard({ personagem, onAdotar, onInteragir, onEditar, onRemover
           </button>
         </div>
 
-        <span className={`selo status-${paraClasse(personagem.status)}`}>{personagem.status}</span>
+        <span className={`selo status-${!universoAberto ? "bloqueado" : recrutado ? "recrutado" : "disponivel"}`}>
+          {!universoAberto && universo
+            ? `${statusJogo} · ${universo.pontuacaoNecessaria.toLocaleString("pt-BR")} pts`
+            : statusJogo}
+        </span>
 
         <div className="card-poder">
-          <span>Poder: {personagem.energia}/100</span>
+          <span>Energia: {personagem.energia}/100</span>
           <progress className="barra-poder" value={personagem.energia} max="100" />
         </div>
 
@@ -115,11 +168,26 @@ function PersonagemCard({ personagem, onAdotar, onInteragir, onEditar, onRemover
 
         {/* Ações principais do personagem. */}
         <div className="card-acoes">
-          <button disabled={adotado} onClick={() => onAdotar(personagem.id)}>
-            <i className="fa-solid fa-heart" /> {adotado ? "Adotado" : "Adotar"}
+          <button
+            disabled={!podeRecrutar}
+            title={!universoAberto
+              ? universo
+                ? `Desbloqueie ${universo.nome} com ${universo.pontuacaoNecessaria.toLocaleString("pt-BR")} pontos`
+                : "Este universo não está disponível no modo jogo"
+              : !recrutado && !podeRecrutar
+                ? `Faltam ${precoRecrutamento - moedas} moedas`
+                : undefined}
+            onClick={() => onRecrutar(personagem.id)}
+          >
+            <i className={`fa-solid ${recrutado ? "fa-circle-check" : !universoAberto ? "fa-lock" : "fa-coins"}`} /> {recrutado ? "Recrutado" : !universoAberto ? "Bloqueado" : `Recrutar · ${precoRecrutamento}`}
           </button>
-          <button className="botao-secundario" onClick={() => onInteragir(personagem.id)}>
-            <i className="fa-solid fa-hand" /> Interagir
+          <button
+            className="botao-secundario"
+            onClick={() => onInteragir(personagem.id)}
+            disabled={!podeInteragir}
+            title={!recrutado ? "Recrute o personagem antes de interagir" : undefined}
+          >
+            <i className="fa-solid fa-hand" /> {!recrutado ? "Recrute para interagir" : interacaoUsadaHoje ? "Interagido hoje" : Number(personagem.energia) >= 100 ? "Energia cheia" : "Interagir"}
           </button>
           <button className="botao-secundario" onClick={() => setMostrarDetalhes((aberto) => !aberto)}>
             <i className={`fa-solid ${mostrarDetalhes ? "fa-chevron-up" : "fa-circle-info"}`} /> {mostrarDetalhes ? "Ocultar" : "Detalhes"}

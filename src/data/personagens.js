@@ -1,6 +1,6 @@
 // Lista inicial de personagens do Multiverside.
 // Cada personagem possui os dados utilizados pelos cards,
-// filtros, painel, favoritos e sistema de adoção.
+// filtros, painel, favoritos e recrutamento para o modo jogo.
 
 export const personagens = [
    

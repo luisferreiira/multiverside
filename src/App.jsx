@@ -5,12 +5,24 @@ import { personagens as personagensIniciais } from "./data/personagens";
 import PersonagemCard from "./components/PersonagemCard";
 
 import PersonagemForm from "./components/PersonagemForm";
+import RunnerGame from "./features/corrida/RunnerGame";
+import { CUSTO_PROTECAO, ENERGIA_DIARIA, ENERGIA_MAXIMA } from "./features/corrida/regras";
+import { precoPersonagem, UNIVERSOS_JOGO, universoDesbloqueado } from "./features/progressao/regras";
 
 import "./App.css";
 
 
 
 const VERSAO_PERSONAGENS = "multiverside-personagens-v2";
+const PERSONAGENS_INICIAIS_JOGO = [3, 4]; // Hughie Campbell e Luz-Estrela
+
+function dataLocalISO() {
+  const data = new Date();
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const dia = String(data.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
 
 function App() {
 
@@ -106,6 +118,48 @@ function App() {
 
   const [mensagem, setMensagem] = useState("");
 
+  // Progresso local do jogador e personagens que já pode usar.
+  const [progressoJogo, setProgressoJogo] = useState(() => {
+    try {
+      const salvo = JSON.parse(localStorage.getItem("progressoJogo"));
+      if (salvo && Array.isArray(salvo.personagensDesbloqueados)) {
+        const pontuacaoSalva = Number(salvo.pontuacao) || 0;
+        return {
+          ...salvo,
+          personagensDesbloqueados: [...new Set([
+            ...PERSONAGENS_INICIAIS_JOGO,
+            ...(Array.isArray(salvo.personagensDesbloqueados) ? salvo.personagensDesbloqueados : []),
+          ])],
+          pontuacao: pontuacaoSalva,
+          moedas: Number(salvo.moedas) || 0,
+          partidas: Number(salvo.partidas) || 0,
+          melhorPontuacao: Number(salvo.melhorPontuacao) || 0,
+        };
+      }
+    } catch {
+      // Recupera o estado inicial se o dado salvo não puder ser lido.
+    }
+    return {
+      personagensDesbloqueados: PERSONAGENS_INICIAIS_JOGO,
+      personagemSelecionado: null,
+      pontuacao: 0,
+      moedas: 0,
+      partidas: 0,
+      melhorPontuacao: 0,
+    };
+  });
+  const [modoJogo, setModoJogo] = useState(false);
+  const [corridaAtiva, setCorridaAtiva] = useState(false);
+  const [resultadoCorrida, setResultadoCorrida] = useState(null);
+  const [interacaoDiaria, setInteracaoDiaria] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("interacaoDiaria")) || null;
+    } catch {
+      return null;
+    }
+  });
+  const interacaoUsadaHoje = interacaoDiaria?.data === dataLocalISO();
+
 
 
   /* Persistência dos personagens e das preferências. */
@@ -118,6 +172,8 @@ function App() {
   useEffect(() => localStorage.setItem("nomeUsuario", nomeUsuario), [nomeUsuario]);
 
   useEffect(() => localStorage.setItem("temaEscuro", String(temaEscuro)), [temaEscuro]);
+  useEffect(() => localStorage.setItem("progressoJogo", JSON.stringify(progressoJogo)), [progressoJogo]);
+  useEffect(() => localStorage.setItem("interacaoDiaria", JSON.stringify(interacaoDiaria)), [interacaoDiaria]);
 
 
 
@@ -131,26 +187,37 @@ function App() {
 
 
 
-  /* Ação para adotar: muda o status e impede nova adoção pelo card. */
+  /* Recrutar usa moedas e adiciona o personagem à equipe do modo jogo. */
+  function recrutar(id) {
+    const personagem = personagens.find((item) => item.id === id);
+    if (!personagem) return;
 
-  function adotar(id) {
+    const universo = UNIVERSOS_JOGO.find((item) => item.nome === personagem.obra);
+    if (!universo || !universoDesbloqueado(universo, progressoJogo.pontuacao)) {
+      const requisito = universo?.pontuacaoNecessaria;
+      setMensagem(requisito === undefined
+        ? `O universo ${personagem.obra} ainda não está disponível no modo jogo.`
+        : `Alcance ${requisito.toLocaleString("pt-BR")} pontos para desbloquear ${universo.nome}.`);
+      return;
+    }
 
-    setPersonagens((lista) =>
+    if (progressoJogo.personagensDesbloqueados.includes(id)) return;
 
-      lista.map((personagem) =>
+    const preco = precoPersonagem(personagem);
+    if (progressoJogo.moedas < preco) {
+      setMensagem(`Faltam ${preco - progressoJogo.moedas} moedas para recrutar ${personagem.nome}.`);
+      return;
+    }
 
-        personagem.id === id && personagem.status !== "Adotado"
-
-          ? { ...personagem, status: "Adotado" }
-
-          : personagem
-
-      )
-
-    );
-
-    setMensagem("Personagem adotado com sucesso!");
-
+    setProgressoJogo((atual) => {
+      if (atual.personagensDesbloqueados.includes(id) || atual.moedas < preco) return atual;
+      return {
+        ...atual,
+        moedas: atual.moedas - preco,
+        personagensDesbloqueados: [...atual.personagensDesbloqueados, id],
+      };
+    });
+    setMensagem(`${personagem.nome} recrutado por ${preco} moedas.`);
   }
 
 
@@ -177,7 +244,7 @@ function App() {
 
 
 
-  /* Ação de interação: aumenta o poder em 5 pontos, limitado a 100. */
+  /* Uma interação diária recupera energia de apenas um personagem. */
 
   function interagir(id) {
 
@@ -185,21 +252,63 @@ function App() {
 
     if (!personagem) return;
 
+    if (!progressoJogo.personagensDesbloqueados.includes(id)) {
+      setMensagem(`Recrute ${personagem.nome} antes de interagir com ele.`);
+      return;
+    }
 
+    if (interacaoUsadaHoje) {
+      setMensagem("Você já interagiu com um personagem hoje. Volte amanhã para recuperar energia.");
+      return;
+    }
 
-    const novoPoder = Math.min(100, Number(personagem.energia) + 5);
+    if (Number(personagem.energia) >= ENERGIA_MAXIMA) {
+      setMensagem(`${personagem.nome} já está com a energia cheia.`);
+      return;
+    }
+
+    const novaEnergia = Math.min(ENERGIA_MAXIMA, Number(personagem.energia) + ENERGIA_DIARIA);
 
     setPersonagens((lista) =>
 
-      lista.map((p) => (p.id === id ? { ...p, energia: novoPoder } : p))
+      lista.map((p) => (p.id === id ? { ...p, energia: novaEnergia } : p))
 
     );
 
-    setMensagem(`${personagem.nome} recebeu atenção! Poder atual: ${novoPoder}.`);
+    setInteracaoDiaria({ data: dataLocalISO(), personagemId: id });
+    setMensagem(`${personagem.nome} recuperou energia: ${novaEnergia}/${ENERGIA_MAXIMA}. Você poderá interagir novamente amanhã.`);
 
   }
 
+  function gastarEnergia(id, energiaRestante) {
+    setPersonagens((lista) => lista.map((personagem) => (
+      personagem.id === id ? { ...personagem, energia: energiaRestante } : personagem
+    )));
+  }
 
+  function concluirCorrida(resultado) {
+    setResultadoCorrida(resultado);
+    const pontuacaoAnterior = progressoJogo.pontuacao;
+    const novaPontuacao = pontuacaoAnterior + resultado.pontuacao;
+    const novosUniversos = UNIVERSOS_JOGO.filter((universo) => (
+      universo.pontuacaoNecessaria > pontuacaoAnterior
+      && universo.pontuacaoNecessaria <= novaPontuacao
+    ));
+    if (novosUniversos.length) {
+      setMensagem(`Novo${novosUniversos.length > 1 ? "s universos" : " universo"} desbloqueado${novosUniversos.length > 1 ? "s" : ""}: ${novosUniversos.map((universo) => universo.nome).join(", ")}!`);
+    }
+    setProgressoJogo((progresso) => ({
+      ...progresso,
+      pontuacao: progresso.pontuacao + resultado.pontuacao,
+      moedas: progresso.moedas + resultado.moedas,
+      partidas: progresso.partidas + 1,
+      melhorPontuacao: Math.max(progresso.melhorPontuacao, resultado.pontuacao),
+    }));
+  }
+
+  function selecionarPersonagemJogo(id) {
+    setProgressoJogo((atual) => ({ ...atual, personagemSelecionado: id }));
+  }
 
   /* Lógica de cadastrar: impede nomes duplicados e adiciona o personagem. */
 
@@ -272,6 +381,11 @@ function App() {
     if (window.confirm(`Remover ${personagem.nome}?`)) {
 
       setPersonagens((lista) => lista.filter((p) => p.id !== id));
+      setProgressoJogo((atual) => ({
+        ...atual,
+        personagensDesbloqueados: atual.personagensDesbloqueados.filter((personagemId) => personagemId !== id),
+        personagemSelecionado: atual.personagemSelecionado === id ? null : atual.personagemSelecionado,
+      }));
 
       setMensagem("Personagem removido.");
 
@@ -285,9 +399,13 @@ function App() {
 
   const totalPersonagens = personagens.length;
 
-  const totalAdotados = personagens.filter((p) => p.status === "Adotado").length;
+  const personagensRecrutados = personagens.filter((p) => (
+    progressoJogo.personagensDesbloqueados.includes(p.id)
+  ));
 
-  const totalDisponiveis = personagens.filter((p) => p.status === "Disponível").length;
+  const totalRecrutados = personagensRecrutados.length;
+
+  const totalDisponiveis = totalPersonagens - totalRecrutados;
 
   const totalFavoritos = personagens.filter((p) => p.favorito === true).length;
 
@@ -330,7 +448,11 @@ function App() {
 
     const correspondeFavoritos = !mostrarFavoritos || personagem.favorito === true;
 
-    const correspondeStatus = filtroStatus === "Todos" || personagem.status === filtroStatus;
+    const recrutado = progressoJogo.personagensDesbloqueados.includes(personagem.id);
+    const universoDaObra = UNIVERSOS_JOGO.find((universo) => universo.nome === personagem.obra);
+    const bloqueado = !universoDaObra || !universoDesbloqueado(universoDaObra, progressoJogo.pontuacao);
+    const statusJogo = recrutado ? "Recrutado" : bloqueado ? "Bloqueado" : "Disponível para recrutar";
+    const correspondeStatus = filtroStatus === "Todos" || statusJogo === filtroStatus;
 
 
 
@@ -370,13 +492,13 @@ function App() {
 
 
 
-  /* Navegação para a lista mostrando apenas os personagens adotados. */
+  /* Navegação para a lista mostrando apenas os personagens recrutados. */
 
-  function irParaAdotados() {
+  function irParaRecrutados() {
 
     setMenuAberto(false);
 
-    setFiltroStatus("Adotado");
+    setFiltroStatus("Recrutado");
 
     setFiltrosAbertos(true);
 
@@ -400,6 +522,17 @@ function App() {
 
   }
 
+  const personagensDoJogo = personagens.filter((personagem) => (
+    progressoJogo.personagensDesbloqueados.includes(personagem.id)
+    && UNIVERSOS_JOGO.some((universo) => (
+      universo.nome === personagem.obra && universoDesbloqueado(universo, progressoJogo.pontuacao)
+    ))
+  ));
+  const idSelecionado = personagensDoJogo.some((personagem) => (
+    personagem.id === progressoJogo.personagemSelecionado
+  )) ? progressoJogo.personagemSelecionado : personagensDoJogo[0]?.id;
+  const personagemSelecionado = personagens.find((personagem) => personagem.id === idSelecionado);
+
 
 
   return (
@@ -422,7 +555,7 @@ function App() {
 
           <p className="cabecalho-descricao">
 
-            Central de gerenciamento de personagens fictícios
+            Coleção de personagens e recrutamento para o modo jogo
 
           </p>
 
@@ -467,9 +600,9 @@ function App() {
 
           </button>
 
-          <button className="menu-link" onClick={irParaAdotados}>
+          <button className="menu-link" onClick={irParaRecrutados}>
 
-            <i className="fa-solid fa-circle-check" /> Adotados
+            <i className="fa-solid fa-circle-check" /> Recrutados
 
           </button>
 
@@ -477,6 +610,10 @@ function App() {
 
             <i className="fa-solid fa-star" /> Favoritos
 
+          </button>
+
+          <button className="menu-link" onClick={() => { setModoJogo(true); setMenuAberto(false); }}>
+            <i className="fa-solid fa-gamepad" /> Jogo
           </button>
 
           <button className="menu-link" onClick={() => setTemaEscuro((tema) => !tema)}>
@@ -494,6 +631,102 @@ function App() {
 
 
       <main className="conteudo">
+
+        {modoJogo && (
+          <section className="secao area-jogo" id="area-jogo">
+            <div className="lista-topo">
+              <div>
+                <h2>Multiverside: modo jogo</h2>
+                <p className="texto-suave">Recrute personagens na coleção. Aqui você escolhe quem já faz parte da sua equipe.</p>
+              </div>
+              <button className="botao-secundario" onClick={() => setModoJogo(false)}>Voltar à coleção</button>
+            </div>
+
+            <div className="progresso-jogo" aria-label="Progresso do jogador">
+              <div><i className="fa-solid fa-star" aria-hidden="true" /><strong>{progressoJogo.pontuacao}</strong><span>Pontos acumulados</span></div>
+              <div><i className="fa-solid fa-trophy" aria-hidden="true" /><strong>{progressoJogo.melhorPontuacao}</strong><span>Melhor pontuação</span></div>
+              <div><i className="fa-solid fa-coins" aria-hidden="true" /><strong>{progressoJogo.moedas}</strong><span>Moedas disponíveis</span></div>
+              <div><i className="fa-solid fa-flag-checkered" aria-hidden="true" /><strong>{progressoJogo.partidas}</strong><span>Corridas</span></div>
+            </div>
+
+            {corridaAtiva && personagemSelecionado ? (
+              <div className="corrida-em-andamento">
+                <div className="lista-topo">
+                  <h3>Corrida com {personagemSelecionado.nome}</h3>
+                  <button className="botao-perigo" onClick={() => setCorridaAtiva(false)}>Sair da corrida</button>
+                </div>
+                <RunnerGame
+                  personagem={personagemSelecionado}
+                  onEnergySpent={(energia) => gastarEnergia(personagemSelecionado.id, energia)}
+                  onFinish={concluirCorrida}
+                  onRetry={() => setResultadoCorrida(null)}
+                  onClose={() => {
+                    setCorridaAtiva(false);
+                    setResultadoCorrida(null);
+                  }}
+                />
+              </div>
+            ) : resultadoCorrida ? (
+              <div className="resultado-corrida" role="status">
+                <h3>Corrida encerrada</h3>
+                <p>Você fez <strong>{resultadoCorrida.pontuacao} pontos</strong> e coletou <strong>{resultadoCorrida.moedas} moedas</strong>.</p>
+                <button onClick={() => { setResultadoCorrida(null); setCorridaAtiva(true); }}>Correr novamente</button>
+              </div>
+            ) : (
+              <>
+                <h3>Personagens recrutados</h3>
+                {personagensDoJogo.length > 0 ? (
+                  <div className="selecao-corredor">
+                    {personagensDoJogo.map((personagem) => {
+                      const selecionado = personagem.id === idSelecionado;
+                      return (
+                        <button
+                          type="button"
+                          key={personagem.id}
+                          className={`selecao-personagem${selecionado ? " selecionado" : ""}`}
+                          aria-pressed={selecionado}
+                          onClick={() => selecionarPersonagemJogo(personagem.id)}
+                        >
+                          {personagem.imagem
+                            ? <img src={personagem.imagem} alt="" />
+                            : <div className="selecao-inicial">{personagem.nome.charAt(0)}</div>}
+                          <span><strong>{personagem.nome}</strong><small>{personagem.obra} · Energia {personagem.energia}/{ENERGIA_MAXIMA}</small></span>
+                          <span className="selecao-personagem-acao">{selecionado ? "Selecionado" : "Selecionar"}</span>
+                          <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="mensagem-vazia">Você ainda não tem personagens recrutados e liberados para jogar. Recrute um personagem pelos cards da coleção.</p>
+                )}
+
+                {personagemSelecionado && (
+                  <div className="resumo-corredor">
+                    <p><strong>{personagemSelecionado.nome}</strong> tem {personagemSelecionado.energia} de {ENERGIA_MAXIMA} de energia.</p>
+                    <p>Uma colisão consome {CUSTO_PROTECAO} de energia para proteger o personagem. Sem energia suficiente, a corrida termina.</p>
+                    <button
+                      className="botao-secundario"
+                      onClick={() => interagir(personagemSelecionado.id)}
+                      disabled={interacaoUsadaHoje || Number(personagemSelecionado.energia) >= ENERGIA_MAXIMA}
+                    >
+                      <i className="fa-solid fa-hand" /> {interacaoUsadaHoje ? "Interação diária usada" : Number(personagemSelecionado.energia) >= ENERGIA_MAXIMA ? "Energia cheia" : `Interagir hoje (+${ENERGIA_DIARIA} energia)`}
+                    </button>
+                    {interacaoUsadaHoje && <small>Você interagiu com {personagens.find((p) => p.id === interacaoDiaria.personagemId)?.nome || "outro personagem"} hoje. A próxima interação fica disponível amanhã.</small>}
+                  </div>
+                )}
+
+                {resultadoCorrida?.abandonada ? (
+                  <p className="nota-jogo">Corrida encerrada. As moedas só são contabilizadas ao concluir uma partida.</p>
+                ) : null}
+
+                <button className="botao-iniciar-corrida" disabled={!personagemSelecionado} onClick={() => { setResultadoCorrida(null); setCorridaAtiva(true); }}>
+                  <i className="fa-solid fa-play" /> Começar corrida
+                </button>
+              </>
+            )}
+          </section>
+        )}
 
         {/* Painel com os indicadores calculados da coleção. */}
 
@@ -525,9 +758,9 @@ function App() {
 
               <div className="painel-item"><i className="fa-solid fa-users painel-icone" /><strong>{totalPersonagens}</strong><span>Total de personagens</span></div>
 
-              <div className="painel-item"><i className="fa-solid fa-circle-check painel-icone" /><strong>{totalDisponiveis}</strong><span>Disponíveis</span></div>
+              <div className="painel-item"><i className="fa-solid fa-circle-check painel-icone" /><strong>{totalDisponiveis}</strong><span>Não recrutados</span></div>
 
-              <div className="painel-item"><i className="fa-solid fa-heart painel-icone" /><strong>{totalAdotados}</strong><span>Adotados</span></div>
+              <div className="painel-item"><i className="fa-solid fa-user-check painel-icone" /><strong>{totalRecrutados}</strong><span>Recrutados</span></div>
 
               <div className="painel-item"><i className="fa-solid fa-star painel-icone" /><strong>{totalFavoritos}</strong><span>Favoritos</span></div>
 
@@ -697,7 +930,7 @@ function App() {
 
                     <label className="campo"><span>Personalidade</span><select value={filtroPersonalidade} onChange={(e) => setFiltroPersonalidade(e.target.value)}><option>Todas</option>{personalidadesDisponiveis.map((p) => <option key={p}>{p}</option>)}</select></label>
 
-                    <label className="campo"><span>Status</span><select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)}><option>Todos</option><option>Disponível</option><option>Adotado</option></select></label>
+                    <label className="campo"><span>Status</span><select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)}><option>Todos</option><option>Disponível para recrutar</option><option>Recrutado</option><option>Bloqueado</option></select></label>
 
                     <label className="campo"><span>Raridade</span><select value={filtroRaridade} onChange={(e) => setFiltroRaridade(e.target.value)}><option>Todas</option><option>Comum</option><option>Raro</option><option>Épico</option><option>Lendário</option></select></label>
 
@@ -737,7 +970,10 @@ function App() {
 
                 <h2>Personagens</h2>
 
-                <span className="lista-contador">{personagensFiltrados.length} de {totalPersonagens}</span>
+                <div className="personagens-cabecalho-acoes">
+                  <span className="saldo-colecao"><i className="fa-solid fa-coins" aria-hidden="true" /> {progressoJogo.moedas} moedas</span>
+                  <span className="lista-contador">{personagensFiltrados.length} de {totalPersonagens}</span>
+                </div>
 
               </div>
 
@@ -767,27 +1003,27 @@ function App() {
 
               <div className="grade-personagens">
 
-                {personagensFiltrados.map((personagem) => (
-
-                  <PersonagemCard
-
-                    key={personagem.id}
-
-                    personagem={personagem}
-
-                    onAdotar={adotar}
-
-                    onInteragir={interagir}
-
-                    onEditar={editar}
-
-                    onRemover={remover}
-
-                    onFavoritar={favoritar}
-
-                  />
-
-                ))}
+                {personagensFiltrados.map((personagem) => {
+                  const universo = UNIVERSOS_JOGO.find((item) => item.nome === personagem.obra);
+                  const universoAberto = Boolean(universo && universoDesbloqueado(universo, progressoJogo.pontuacao));
+                  return (
+                    <PersonagemCard
+                      key={personagem.id}
+                      personagem={personagem}
+                      recrutado={progressoJogo.personagensDesbloqueados.includes(personagem.id)}
+                      universo={universo}
+                      universoAberto={universoAberto}
+                      moedas={progressoJogo.moedas}
+                      precoRecrutamento={precoPersonagem(personagem)}
+                      onRecrutar={recrutar}
+                      onInteragir={interagir}
+                      onEditar={editar}
+                      onRemover={remover}
+                      onFavoritar={favoritar}
+                      interacaoUsadaHoje={interacaoUsadaHoje}
+                    />
+                  );
+                })}
 
               </div>
 
@@ -807,7 +1043,7 @@ function App() {
 
         <strong><i className="fa-solid fa-meteor" /> Multiverside</strong>
 
-        <span>Central de gerenciamento de personagens fictícios</span>
+        <span>Coleção de personagens e recrutamento para o modo jogo</span>
 
         <span>Projeto acadêmico • IFSULDEMINAS • 2026</span>
 

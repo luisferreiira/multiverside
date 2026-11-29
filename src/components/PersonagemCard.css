@@ -15,7 +15,7 @@
   transform: translateY(-2px);
 }
 
-.card-adotado .card-imagem {
+.card-universo-bloqueado .card-imagem img {
   filter: grayscale(.85);
   opacity: .6;
 }
@@ -23,7 +23,9 @@
 /* Imagem ou inicial do personagem. */
 .card-imagem {
   position: relative;
-  aspect-ratio: 4 / 3;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -81,15 +83,38 @@
   backdrop-filter: blur(2px);
 }
 
+.card-cadeado {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  color: #fff;
+  background: rgba(20, 17, 28, .7);
+  border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: 50%;
+  font-size: 1.35rem;
+  transform: translate(-50%, -50%);
+  backdrop-filter: blur(3px);
+}
+
 .status-disponivel {
   color: var(--cor-sucesso);
   background: var(--cor-sucesso-suave);
 }
 
-.status-adotado {
+.status-recrutado {
+  color: var(--cor-sucesso);
+  background: var(--cor-sucesso-suave);
+}
+
+.status-bloqueado {
   color: var(--cor-texto-suave);
   background: var(--cor-superficie-2);
 }
+
 
 /* Corpo e informações do personagem. */
 .card-corpo {
@@ -200,8 +225,17 @@
 /* Formulário de edição dentro do card. */
 .card-edicao {
   padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
   gap: 12px;
+  margin: 0;
 }
+
+.card-edicao > .card-imagem,
+.card-edicao > .card-titulo,
+.card-edicao > .mensagem-erro,
+.card-edicao > .card-acoes { grid-column: 1 / -1; }
 
 .card-campo {
   display: flex;
@@ -214,7 +248,16 @@
   font-size: .875rem;
 }
 
+.card-edicao .card-campo > span {
+  min-height: 1.5em;
+}
+
 @media (max-width: 520px) {
+  .card-edicao { grid-template-columns: minmax(0, 1fr); }
+  .card-edicao > .card-imagem,
+  .card-edicao > .card-titulo,
+  .card-edicao > .mensagem-erro,
+  .card-edicao > .card-acoes { grid-column: auto; }
   .card-acoes button {
     flex-basis: 100%;
   }

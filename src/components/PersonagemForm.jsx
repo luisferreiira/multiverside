@@ -20,7 +20,7 @@ function PersonagemForm({ onCadastrar }) {
     }
 
     if (Number(energia) < 0 || Number(energia) > 100) {
-      setErro("O poder deve estar entre 0 e 100.");
+      setErro("A energia deve estar entre 0 e 100.");
       return;
     }
 
@@ -86,7 +86,7 @@ function PersonagemForm({ onCadastrar }) {
       </div>
 
       <label className="formulario-campo">
-        <span>Poder (0 a 100)</span>
+        <span>Energia (0 a 100)</span>
         <input type="number" min="0" max="100" value={energia} onChange={(e) => setEnergia(e.target.value)} required />
       </label>
 
