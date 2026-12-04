@@ -107,6 +107,17 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
       } else if (this.textures.exists("personagem")) {
         this.jogador = this.add.image(PISTAS[this.indicePista], ALTURA - 118, "personagem");
         this.jogador.setScale(Math.min(68 / this.jogador.width, 84 / this.jogador.height));
+        if (personagem.id === 10) {
+          this.tweens.add({
+            targets: this.jogador,
+            y: ALTURA - 122,
+            angle: { from: -2, to: 2 },
+            duration: 220,
+            yoyo: true,
+            repeat: -1,
+            ease: "Sine.easeInOut",
+          });
+        }
       } else {
         this.jogador = this.add.circle(PISTAS[this.indicePista], ALTURA - 118, 27, 0x6d3fd6)
           .setStrokeStyle(3, 0xffffff);

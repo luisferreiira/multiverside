@@ -242,6 +242,15 @@
 
 /* Área inicial do jogo, mantendo os tokens e o estilo dos cartões existentes. */
 .area-jogo h3 { margin: 22px 0 12px; }
+.area-jogo > .lista-topo h2 { margin: 0; }
+.jogadores-compartilhados,
+.secao-minigame { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--cor-borda); }
+.jogadores-compartilhados .lista-topo,
+.secao-minigame .lista-topo { margin-bottom: 12px; }
+.jogadores-compartilhados h3,
+.secao-minigame h3 { margin: 0; }
+.jogadores-compartilhados .texto-suave,
+.secao-minigame .texto-suave { margin-top: 4px; }
 .texto-suave { margin: 5px 0 0; color: var(--cor-texto-suave); }
 .progresso-jogo {
   display: grid;
@@ -275,6 +284,8 @@
 }
 .selecao-personagem:hover,
 .selecao-personagem.selecionado { color: var(--cor-texto); background: var(--cor-destaque-suave); border-color: var(--cor-destaque); }
+.selecao-personagem:disabled { cursor: not-allowed; opacity: .55; filter: grayscale(.6); }
+.selecao-personagem:disabled:hover { color: var(--cor-texto); background: var(--cor-superficie); border-color: var(--cor-borda); }
 .selecao-personagem img { width: 64px; height: 64px; object-fit: cover; object-position: top; border-radius: var(--raio-pequeno); }
 .selecao-personagem span { display: flex; flex: 1; flex-direction: column; }
 .selecao-personagem small { color: var(--cor-texto-suave); font-weight: 400; }
@@ -307,6 +318,95 @@
   background: var(--cor-superficie-2);
   border-radius: var(--raio-pequeno);
 }
+.resumo-energia-compartilhada {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 0;
+}
+.resumo-energia-compartilhada p { margin: 6px 0 0; color: var(--cor-texto-suave); }
+.resumo-energia-compartilhada > small { grid-column: 1 / -1; color: var(--cor-texto-suave); }
+.campo-personagem-interacao { display: flex; align-items: center; gap: 12px; }
+.campo-personagem-interacao select { width: min(100%, 300px); }
+.interacao-compartilhada {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.3fr) minmax(170px, .9fr) minmax(150px, .8fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 16px;
+  background: var(--cor-superficie-2);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+}
+.interacao-descricao { display: flex; align-items: center; gap: 11px; }
+.interacao-descricao > div { display: flex; flex-direction: column; gap: 3px; }
+.interacao-descricao > div > span,
+.interacao-estado { color: var(--cor-texto-suave); font-size: .85rem; }
+.interacao-icone,
+.modal-interacao-icone {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  color: var(--cor-destaque);
+  background: var(--cor-destaque-suave);
+  border-radius: 50%;
+}
+.campo-personagem-interacao { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.campo-personagem-interacao > span { color: var(--cor-texto-suave); font-size: .8rem; }
+.campo-personagem-interacao select { width: 100%; }
+.interacao-energia { display: flex; flex-direction: column; gap: 7px; font-size: .85rem; }
+.interacao-energia > span { display: flex; justify-content: space-between; gap: 8px; }
+.interacao-energia > span strong { color: var(--cor-destaque); }
+.interacao-energia progress { width: 100%; height: 9px; accent-color: var(--cor-destaque); }
+.interacao-estado { grid-column: 1 / -1; }
+.modal-interacao-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(13, 10, 22, .64);
+  backdrop-filter: blur(3px);
+}
+.modal-interacao {
+  width: min(100%, 440px);
+  padding: 24px;
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  box-shadow: 0 18px 56px rgba(0, 0, 0, .32);
+}
+.modal-interacao-icone { width: 48px; height: 48px; margin-bottom: 14px; font-size: 1.15rem; }
+.modal-interacao h2 { margin: 0 0 8px; font-size: 1.3rem; }
+.modal-interacao p { margin: 0; color: var(--cor-texto-suave); line-height: 1.55; }
+.modal-interacao-acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.modal-interacao-acoes button { min-height: 42px; }
+.minigames-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.minigame-cartao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 14px;
+  color: var(--cor-texto);
+  background: var(--cor-superficie-2);
+  border: 2px solid var(--cor-borda);
+  text-align: left;
+}
+.minigame-cartao > i { color: var(--cor-destaque); font-size: 1.3rem; }
+.minigame-cartao > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 3px; }
+.minigame-cartao small { color: var(--cor-texto-suave); font-weight: 400; }
+.minigame-cartao > span:last-child { color: var(--cor-destaque); font-size: .85rem; font-weight: 700; white-space: nowrap; }
+.minigame-cartao.selecionado { border-color: var(--cor-destaque); background: var(--cor-destaque-suave); }
+.minigame-cartao:disabled { cursor: default; opacity: .8; }
+.minigame-detalhe { margin-top: 20px; }
+.minigame-detalhe > h4 { margin: 0 0 12px; }
+.minigame-detalhe .progresso-jogo { margin-top: 0; }
 .resumo-corredor p { margin: 0; }
 .resumo-corredor small { color: var(--cor-texto-suave); }
 .botao-iniciar-corrida { width: 100%; }
@@ -379,6 +479,10 @@
 @media (max-width: 700px) {
   .painel-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .selecao-corredor { grid-template-columns: minmax(0, 1fr); }
+  .interacao-compartilhada { grid-template-columns: minmax(0, 1fr); }
+  .campo-personagem-interacao { align-items: stretch; flex-direction: column; }
+  .campo-personagem-interacao select,
+  .interacao-compartilhada > button { width: 100%; }
 
   .cabecalho {
     padding-top: 20px;

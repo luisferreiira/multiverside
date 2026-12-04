@@ -1,8 +1,15 @@
 export const UNIVERSOS_JOGO = [
   { nome: "The Boys", pontuacaoNecessaria: 0 },
-  { nome: "Crepúsculo", pontuacaoNecessaria: 12000 },
-  { nome: "Marvel", pontuacaoNecessaria: 30000 },
+  { nome: "Crepúsculo", pontuacaoNecessaria: 6000 },
+  { nome: "Marvel", pontuacaoNecessaria: 15000 },
 ];
+
+// Apenas dois personagens por universo têm sprites/suporte para minigames.
+export const PERSONAGENS_COM_MINIGAME = [3, 4, 9, 10, 15, 16];
+
+export function temSuporteMinigame(personagem) {
+  return PERSONAGENS_COM_MINIGAME.includes(Number(personagem?.id));
+}
 
 const PRECOS_POR_RARIDADE = {
   Comum: 125,

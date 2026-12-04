@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { temSuporteMinigame } from "../features/progressao/regras";
 import "./PersonagemCard.css";
 
 /* Transforma valores como "Lendário" em nomes de classe CSS seguros. */
@@ -14,11 +15,9 @@ function PersonagemCard({
   moedas,
   precoRecrutamento,
   onRecrutar,
-  onInteragir,
   onEditar,
   onRemover,
   onFavoritar,
-  interacaoUsadaHoje,
 }) {
   const [editando, setEditando] = useState(false);
   const [mostrarDetalhes, setMostrarDetalhes] = useState(false);
@@ -31,8 +30,8 @@ function PersonagemCard({
   const [erro, setErro] = useState("");
   const [imagemComErro, setImagemComErro] = useState(false);
   const temImagem = personagem.imagem && !imagemComErro;
+  const suportaMinigame = temSuporteMinigame(personagem);
   const podeRecrutar = universoAberto && !recrutado && moedas >= precoRecrutamento;
-  const podeInteragir = recrutado && !interacaoUsadaHoje && Number(personagem.energia) < 100;
   const statusJogo = !universoAberto
     ? "Universo bloqueado"
     : recrutado ? "Recrutado" : "Disponível para recrutar";
@@ -86,6 +85,7 @@ function PersonagemCard({
             <span className="card-inicial" aria-hidden="true">{personagem.nome.charAt(0).toUpperCase()}</span>
           )}
           <span className={`selo selo-raridade raridade-${paraClasse(personagem.raridade)}`}>{personagem.raridade}</span>
+          {suportaMinigame && <span className="card-suporte-minigame" title="Este personagem tem suporte a minigames" aria-label="Tem suporte a minigames"><i className="fa-solid fa-gamepad" /></span>}
         </div>
         <h3 className="card-titulo">Editar personagem</h3>
         <label className="card-campo"><span>Nome</span><input value={nome} onChange={(e) => setNome(e.target.value)} required /></label>
@@ -121,6 +121,7 @@ function PersonagemCard({
           <span className="card-inicial" aria-hidden="true">{personagem.nome.charAt(0).toUpperCase()}</span>
         )}
         <span className={`selo selo-raridade raridade-${paraClasse(personagem.raridade)}`}>{personagem.raridade}</span>
+        {suportaMinigame && <span className="card-suporte-minigame" title="Este personagem tem suporte a minigames" aria-label="Tem suporte a minigames"><i className="fa-solid fa-gamepad" /></span>}
         {!universoAberto && (
           <span className="card-cadeado" aria-label={`Universo bloqueado: ${universo?.nome || personagem.obra}`}>
             <i className="fa-solid fa-lock" aria-hidden="true" />
@@ -180,14 +181,6 @@ function PersonagemCard({
             onClick={() => onRecrutar(personagem.id)}
           >
             <i className={`fa-solid ${recrutado ? "fa-circle-check" : !universoAberto ? "fa-lock" : "fa-coins"}`} /> {recrutado ? "Recrutado" : !universoAberto ? "Bloqueado" : `Recrutar · ${precoRecrutamento}`}
-          </button>
-          <button
-            className="botao-secundario"
-            onClick={() => onInteragir(personagem.id)}
-            disabled={!podeInteragir}
-            title={!recrutado ? "Recrute o personagem antes de interagir" : undefined}
-          >
-            <i className="fa-solid fa-hand" /> {!recrutado ? "Recrute para interagir" : interacaoUsadaHoje ? "Interagido hoje" : Number(personagem.energia) >= 100 ? "Energia cheia" : "Interagir"}
           </button>
           <button className="botao-secundario" onClick={() => setMostrarDetalhes((aberto) => !aberto)}>
             <i className={`fa-solid ${mostrarDetalhes ? "fa-chevron-up" : "fa-circle-info"}`} /> {mostrarDetalhes ? "Ocultar" : "Detalhes"}

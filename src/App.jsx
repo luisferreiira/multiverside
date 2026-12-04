@@ -6,8 +6,8 @@ import PersonagemCard from "./components/PersonagemCard";
 
 import PersonagemForm from "./components/PersonagemForm";
 import RunnerGame from "./features/corrida/RunnerGame";
-import { CUSTO_PROTECAO, ENERGIA_DIARIA, ENERGIA_MAXIMA } from "./features/corrida/regras";
-import { precoPersonagem, UNIVERSOS_JOGO, universoDesbloqueado } from "./features/progressao/regras";
+import { CUSTO_PROTECAO, ENERGIA_MAXIMA } from "./features/corrida/regras";
+import { precoPersonagem, temSuporteMinigame, UNIVERSOS_JOGO, universoDesbloqueado } from "./features/progressao/regras";
 
 import "./App.css";
 
@@ -134,6 +134,15 @@ function App() {
           moedas: Number(salvo.moedas) || 0,
           partidas: Number(salvo.partidas) || 0,
           melhorPontuacao: Number(salvo.melhorPontuacao) || 0,
+          estatisticasPorJogo: {
+            ...(salvo.estatisticasPorJogo || {}),
+            corrida: {
+              pontuacao: Number(salvo.estatisticasPorJogo?.corrida?.pontuacao) || Number(salvo.pontuacao) || 0,
+              melhorPontuacao: Number(salvo.estatisticasPorJogo?.corrida?.melhorPontuacao) || Number(salvo.melhorPontuacao) || 0,
+              moedasColetadas: Number(salvo.estatisticasPorJogo?.corrida?.moedasColetadas) || 0,
+              partidas: Number(salvo.estatisticasPorJogo?.corrida?.partidas) || Number(salvo.partidas) || 0,
+            },
+          },
         };
       }
     } catch {
@@ -146,10 +155,13 @@ function App() {
       moedas: 0,
       partidas: 0,
       melhorPontuacao: 0,
+      estatisticasPorJogo: { corrida: { pontuacao: 0, melhorPontuacao: 0, moedasColetadas: 0, partidas: 0 } },
     };
   });
   const [modoJogo, setModoJogo] = useState(false);
   const [corridaAtiva, setCorridaAtiva] = useState(false);
+  const [minigameSelecionado, setMinigameSelecionado] = useState("corrida");
+  const [idPersonagemInteracao, setIdPersonagemInteracao] = useState(null);
   const [resultadoCorrida, setResultadoCorrida] = useState(null);
   const [interacaoDiaria, setInteracaoDiaria] = useState(() => {
     try {
@@ -158,7 +170,17 @@ function App() {
       return null;
     }
   });
+  const [interacaoPendente, setInteracaoPendente] = useState(null);
   const interacaoUsadaHoje = interacaoDiaria?.data === dataLocalISO();
+
+  useEffect(() => {
+    if (!interacaoPendente) return undefined;
+    function tratarEscape(evento) {
+      if (evento.key === "Escape") setInteracaoPendente(null);
+    }
+    window.addEventListener("keydown", tratarEscape);
+    return () => window.removeEventListener("keydown", tratarEscape);
+  }, [interacaoPendente]);
 
 
 
@@ -267,7 +289,7 @@ function App() {
       return;
     }
 
-    const novaEnergia = Math.min(ENERGIA_MAXIMA, Number(personagem.energia) + ENERGIA_DIARIA);
+    const novaEnergia = ENERGIA_MAXIMA;
 
     setPersonagens((lista) =>
 
@@ -278,6 +300,18 @@ function App() {
     setInteracaoDiaria({ data: dataLocalISO(), personagemId: id });
     setMensagem(`${personagem.nome} recuperou energia: ${novaEnergia}/${ENERGIA_MAXIMA}. Você poderá interagir novamente amanhã.`);
 
+  }
+
+  function solicitarInteracao(id) {
+    const personagem = personagens.find((p) => p.id === id);
+    if (!personagem || interacaoUsadaHoje || Number(personagem.energia) >= ENERGIA_MAXIMA) return;
+    setInteracaoPendente(personagem);
+  }
+
+  function confirmarInteracao() {
+    if (!interacaoPendente) return;
+    interagir(interacaoPendente.id);
+    setInteracaoPendente(null);
   }
 
   function gastarEnergia(id, energiaRestante) {
@@ -303,6 +337,15 @@ function App() {
       moedas: progresso.moedas + resultado.moedas,
       partidas: progresso.partidas + 1,
       melhorPontuacao: Math.max(progresso.melhorPontuacao, resultado.pontuacao),
+      estatisticasPorJogo: {
+        ...progresso.estatisticasPorJogo,
+        corrida: {
+          pontuacao: (progresso.estatisticasPorJogo?.corrida?.pontuacao || 0) + resultado.pontuacao,
+          melhorPontuacao: Math.max(progresso.estatisticasPorJogo?.corrida?.melhorPontuacao || 0, resultado.pontuacao),
+          moedasColetadas: (progresso.estatisticasPorJogo?.corrida?.moedasColetadas || 0) + resultado.moedas,
+          partidas: (progresso.estatisticasPorJogo?.corrida?.partidas || 0) + 1,
+        },
+      },
     }));
   }
 
@@ -524,14 +567,15 @@ function App() {
 
   const personagensDoJogo = personagens.filter((personagem) => (
     progressoJogo.personagensDesbloqueados.includes(personagem.id)
-    && UNIVERSOS_JOGO.some((universo) => (
-      universo.nome === personagem.obra && universoDesbloqueado(universo, progressoJogo.pontuacao)
-    ))
   ));
-  const idSelecionado = personagensDoJogo.some((personagem) => (
+  const personagensJogaveis = personagensDoJogo.filter(temSuporteMinigame);
+  const idSelecionado = personagensJogaveis.some((personagem) => (
     personagem.id === progressoJogo.personagemSelecionado
-  )) ? progressoJogo.personagemSelecionado : personagensDoJogo[0]?.id;
+  )) ? progressoJogo.personagemSelecionado : personagensJogaveis[0]?.id;
   const personagemSelecionado = personagens.find((personagem) => personagem.id === idSelecionado);
+  const personagemInteracao = personagensDoJogo.find((personagem) => (
+    personagem.id === idPersonagemInteracao
+  )) || personagensDoJogo[0];
 
 
 
@@ -642,89 +686,136 @@ function App() {
               <button className="botao-secundario" onClick={() => setModoJogo(false)}>Voltar à coleção</button>
             </div>
 
-            <div className="progresso-jogo" aria-label="Progresso do jogador">
-              <div><i className="fa-solid fa-star" aria-hidden="true" /><strong>{progressoJogo.pontuacao}</strong><span>Pontos acumulados</span></div>
-              <div><i className="fa-solid fa-trophy" aria-hidden="true" /><strong>{progressoJogo.melhorPontuacao}</strong><span>Melhor pontuação</span></div>
-              <div><i className="fa-solid fa-coins" aria-hidden="true" /><strong>{progressoJogo.moedas}</strong><span>Moedas disponíveis</span></div>
-              <div><i className="fa-solid fa-flag-checkered" aria-hidden="true" /><strong>{progressoJogo.partidas}</strong><span>Corridas</span></div>
-            </div>
-
-            {corridaAtiva && personagemSelecionado ? (
-              <div className="corrida-em-andamento">
-                <div className="lista-topo">
-                  <h3>Corrida com {personagemSelecionado.nome}</h3>
-                  <button className="botao-perigo" onClick={() => setCorridaAtiva(false)}>Sair da corrida</button>
+            <section className="jogadores-compartilhados" aria-labelledby="recrutados-jogo-titulo">
+              <div className="lista-topo">
+                <div>
+                  <h3 id="recrutados-jogo-titulo">Personagens recrutados</h3>
+                  <p className="texto-suave">Escolha um personagem para os minigames. A energia e a interação são compartilhadas entre todos eles.</p>
                 </div>
-                <RunnerGame
-                  personagem={personagemSelecionado}
-                  onEnergySpent={(energia) => gastarEnergia(personagemSelecionado.id, energia)}
-                  onFinish={concluirCorrida}
-                  onRetry={() => setResultadoCorrida(null)}
-                  onClose={() => {
-                    setCorridaAtiva(false);
-                    setResultadoCorrida(null);
-                  }}
-                />
               </div>
-            ) : resultadoCorrida ? (
-              <div className="resultado-corrida" role="status">
-                <h3>Corrida encerrada</h3>
-                <p>Você fez <strong>{resultadoCorrida.pontuacao} pontos</strong> e coletou <strong>{resultadoCorrida.moedas} moedas</strong>.</p>
-                <button onClick={() => { setResultadoCorrida(null); setCorridaAtiva(true); }}>Correr novamente</button>
+              {personagensDoJogo.length > 0 ? (
+                <div className="selecao-corredor">
+                  {personagensDoJogo.map((personagem) => {
+                    const selecionado = personagem.id === idSelecionado;
+                    const suportaMinigame = temSuporteMinigame(personagem);
+                    return (
+                      <button
+                        type="button"
+                        key={personagem.id}
+                        className={`selecao-personagem${selecionado ? " selecionado" : ""}`}
+                        aria-pressed={selecionado}
+                        disabled={corridaAtiva || !suportaMinigame}
+                        onClick={() => selecionarPersonagemJogo(personagem.id)}
+                      >
+                        {personagem.imagem
+                          ? <img src={personagem.imagem} alt="" />
+                          : <div className="selecao-inicial">{personagem.nome.charAt(0)}</div>}
+                        <span><strong>{personagem.nome}</strong><small>{personagem.obra} · {suportaMinigame ? `Energia ${personagem.energia}/${ENERGIA_MAXIMA}` : "Indisponível para minigames"}</small></span>
+                        <span className="selecao-personagem-acao">{!suportaMinigame ? "Indisponível" : selecionado ? "Selecionado" : "Selecionar"}</span>
+                        <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mensagem-vazia">Você ainda não recrutou personagens. Recrute alguém pela coleção para usar nos minigames.</p>
+              )}
+              {personagemInteracao && (
+                <div className="interacao-compartilhada">
+                  <div className="interacao-descricao">
+                    <span className="interacao-icone"><i className="fa-solid fa-bolt" aria-hidden="true" /></span>
+                    <div><strong>Recuperar energia</strong><span>Uma interação por dia · energia restaurada até 100</span></div>
+                  </div>
+                  <label className="campo-personagem-interacao">
+                    <span>Personagem</span>
+                    <select value={personagemInteracao.id} onChange={(evento) => setIdPersonagemInteracao(Number(evento.target.value))} disabled={corridaAtiva}>
+                      {personagensDoJogo.map((personagem) => <option key={personagem.id} value={personagem.id}>{personagem.nome}</option>)}
+                    </select>
+                  </label>
+                  <div className="interacao-energia">
+                    <span>Energia <strong>{personagemInteracao.energia}/{ENERGIA_MAXIMA}</strong></span>
+                    <progress value={personagemInteracao.energia} max={ENERGIA_MAXIMA} aria-label={`Energia de ${personagemInteracao.nome}`} />
+                  </div>
+                  <button
+                    className="botao-secundario"
+                    onClick={() => solicitarInteracao(personagemInteracao.id)}
+                    disabled={corridaAtiva || interacaoUsadaHoje || Number(personagemInteracao.energia) >= ENERGIA_MAXIMA}
+                  >
+                    <i className={`fa-solid ${interacaoUsadaHoje ? "fa-check" : "fa-hand"}`} /> {interacaoUsadaHoje ? "Uso diário realizado" : Number(personagemInteracao.energia) >= ENERGIA_MAXIMA ? "Energia cheia" : "Interagir"}
+                  </button>
+                  <small className="interacao-estado">{interacaoUsadaHoje
+                    ? `Interação usada com ${personagens.find((p) => p.id === interacaoDiaria.personagemId)?.nome || "outro personagem"}. Disponível amanhã.`
+                    : "Essa energia fica disponível em todos os minigames."}</small>
+                </div>
+              )}
+            </section>
+
+            <section className="secao-minigame" aria-labelledby="minigames-titulo">
+              <div className="lista-topo">
+                <div>
+                  <h3 id="minigames-titulo">Minigames</h3>
+                  <p className="texto-suave">Jogue um minigame por vez. Cada jogo mantém suas próprias estatísticas.</p>
+                </div>
               </div>
-            ) : (
-              <>
-                <h3>Personagens recrutados</h3>
-                {personagensDoJogo.length > 0 ? (
-                  <div className="selecao-corredor">
-                    {personagensDoJogo.map((personagem) => {
-                      const selecionado = personagem.id === idSelecionado;
-                      return (
-                        <button
-                          type="button"
-                          key={personagem.id}
-                          className={`selecao-personagem${selecionado ? " selecionado" : ""}`}
-                          aria-pressed={selecionado}
-                          onClick={() => selecionarPersonagemJogo(personagem.id)}
-                        >
-                          {personagem.imagem
-                            ? <img src={personagem.imagem} alt="" />
-                            : <div className="selecao-inicial">{personagem.nome.charAt(0)}</div>}
-                          <span><strong>{personagem.nome}</strong><small>{personagem.obra} · Energia {personagem.energia}/{ENERGIA_MAXIMA}</small></span>
-                          <span className="selecao-personagem-acao">{selecionado ? "Selecionado" : "Selecionar"}</span>
-                          <i className="fa-solid fa-circle-check" aria-hidden="true" />
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="mensagem-vazia">Você ainda não tem personagens recrutados e liberados para jogar. Recrute um personagem pelos cards da coleção.</p>
-                )}
-
-                {personagemSelecionado && (
-                  <div className="resumo-corredor">
-                    <p><strong>{personagemSelecionado.nome}</strong> tem {personagemSelecionado.energia} de {ENERGIA_MAXIMA} de energia.</p>
-                    <p>Uma colisão consome {CUSTO_PROTECAO} de energia para proteger o personagem. Sem energia suficiente, a corrida termina.</p>
-                    <button
-                      className="botao-secundario"
-                      onClick={() => interagir(personagemSelecionado.id)}
-                      disabled={interacaoUsadaHoje || Number(personagemSelecionado.energia) >= ENERGIA_MAXIMA}
-                    >
-                      <i className="fa-solid fa-hand" /> {interacaoUsadaHoje ? "Interação diária usada" : Number(personagemSelecionado.energia) >= ENERGIA_MAXIMA ? "Energia cheia" : `Interagir hoje (+${ENERGIA_DIARIA} energia)`}
-                    </button>
-                    {interacaoUsadaHoje && <small>Você interagiu com {personagens.find((p) => p.id === interacaoDiaria.personagemId)?.nome || "outro personagem"} hoje. A próxima interação fica disponível amanhã.</small>}
-                  </div>
-                )}
-
-                {resultadoCorrida?.abandonada ? (
-                  <p className="nota-jogo">Corrida encerrada. As moedas só são contabilizadas ao concluir uma partida.</p>
-                ) : null}
-
-                <button className="botao-iniciar-corrida" disabled={!personagemSelecionado} onClick={() => { setResultadoCorrida(null); setCorridaAtiva(true); }}>
-                  <i className="fa-solid fa-play" /> Começar corrida
+              <div className="minigames-grade">
+                <button
+                  type="button"
+                  className={`minigame-cartao${minigameSelecionado === "corrida" ? " selecionado" : ""}`}
+                  aria-pressed={minigameSelecionado === "corrida"}
+                  disabled={corridaAtiva}
+                  onClick={() => setMinigameSelecionado("corrida")}
+                >
+                  <i className="fa-solid fa-person-running" aria-hidden="true" />
+                  <span><strong>Corrida multiversal</strong><small>Desvie dos obstáculos e colete moedas.</small></span>
+                  <span>{corridaAtiva ? "Em andamento" : "Selecionar"}</span>
                 </button>
-              </>
-            )}
+              </div>
+
+              {minigameSelecionado === "corrida" && (
+                <div className="minigame-detalhe">
+                  <h4>Estatísticas · Corrida multiversal</h4>
+                  <div className="progresso-jogo" aria-label="Estatísticas da corrida">
+                    <div><i className="fa-solid fa-star" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.corrida?.pontuacao || 0}</strong><span>Pontos na corrida</span></div>
+                    <div><i className="fa-solid fa-trophy" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.corrida?.melhorPontuacao || 0}</strong><span>Recorde da corrida</span></div>
+                    <div><i className="fa-solid fa-coins" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.corrida?.moedasColetadas || 0}</strong><span>Moedas coletadas neste jogo</span></div>
+                    <div><i className="fa-solid fa-flag-checkered" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.corrida?.partidas || 0}</strong><span>Corridas concluídas</span></div>
+                  </div>
+
+                  {corridaAtiva && personagemSelecionado ? (
+                    <div className="corrida-em-andamento">
+                      <div className="lista-topo">
+                        <h4>Corrida com {personagemSelecionado.nome}</h4>
+                        <button className="botao-perigo" onClick={() => setCorridaAtiva(false)}>Sair da corrida</button>
+                      </div>
+                      <RunnerGame
+                        personagem={personagemSelecionado}
+                        onEnergySpent={(energia) => gastarEnergia(personagemSelecionado.id, energia)}
+                        onFinish={concluirCorrida}
+                        onRetry={() => setResultadoCorrida(null)}
+                        onClose={() => {
+                          setCorridaAtiva(false);
+                          setResultadoCorrida(null);
+                        }}
+                      />
+                    </div>
+                  ) : resultadoCorrida ? (
+                    <div className="resultado-corrida" role="status">
+                      <h4>Corrida encerrada</h4>
+                      <p>Você fez <strong>{resultadoCorrida.pontuacao} pontos</strong> e coletou <strong>{resultadoCorrida.moedas} moedas</strong>.</p>
+                      <button onClick={() => { setResultadoCorrida(null); setCorridaAtiva(true); }}>Correr novamente</button>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="nota-jogo">Cada colisão consome {CUSTO_PROTECAO} de energia. O saldo de moedas fica disponível para toda a coleção.</p>
+                      {resultadoCorrida?.abandonada && <p className="nota-jogo">Corrida encerrada. As moedas só são contabilizadas ao concluir uma partida.</p>}
+                      <button className="botao-iniciar-corrida" disabled={!personagemSelecionado || corridaAtiva} onClick={() => { setResultadoCorrida(null); setCorridaAtiva(true); }}>
+                        <i className="fa-solid fa-play" /> Começar corrida
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </section>
           </section>
         )}
 
@@ -1016,11 +1107,9 @@ function App() {
                       moedas={progressoJogo.moedas}
                       precoRecrutamento={precoPersonagem(personagem)}
                       onRecrutar={recrutar}
-                      onInteragir={interagir}
                       onEditar={editar}
                       onRemover={remover}
                       onFavoritar={favoritar}
-                      interacaoUsadaHoje={interacaoUsadaHoje}
                     />
                   );
                 })}
@@ -1034,6 +1123,29 @@ function App() {
         </div>
 
       </main>
+
+
+      {interacaoPendente && (
+        <div
+          className="modal-interacao-overlay"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) setInteracaoPendente(null);
+          }}
+        >
+          <section className="modal-interacao" role="dialog" aria-modal="true" aria-labelledby="modal-interacao-titulo" aria-describedby="modal-interacao-descricao">
+            <span className="modal-interacao-icone"><i className="fa-solid fa-bolt" aria-hidden="true" /></span>
+            <h2 id="modal-interacao-titulo">Usar interação diária?</h2>
+            <p id="modal-interacao-descricao">
+              {interacaoPendente.nome} vai recuperar energia de {interacaoPendente.energia} para {ENERGIA_MAXIMA}. Essa interação só poderá ser usada novamente amanhã.
+            </p>
+            <div className="modal-interacao-acoes">
+              <button type="button" className="botao-secundario" autoFocus onClick={() => setInteracaoPendente(null)}>Cancelar</button>
+              <button type="button" onClick={confirmarInteracao}>Confirmar interação</button>
+            </div>
+          </section>
+        </div>
+      )}
 
 
 
