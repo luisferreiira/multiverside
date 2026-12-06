@@ -217,6 +217,18 @@
   margin-bottom: 12px;
 }
 
+.acoes-modo-jogo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .acoes-modo-jogo { width: 100%; }
+  .acoes-modo-jogo button { flex: 1 1 100%; }
+}
+
 .lista-topo h2 {
   margin: 0;
 }

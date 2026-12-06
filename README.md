@@ -2,7 +2,7 @@
 
 Aplicação web desenvolvida para a disciplina de **Tecnologia em Desenvolvimento de Internet II**, do IFSULDEMINAS - Campus Machado.
 
-O Multiverside adapta a proposta do projeto **PixelPet Rescue** para uma coleção de personagens fictícios com um modo de jogo de corrida e recrutamento por moedas.
+O Multiverside adapta a proposta do projeto **PixelPet Rescue** para uma coleção de personagens fictícios, com recrutamento por moedas e dois minigames: **Corrida Multiversal** e **Sky Jump**.
 
 🔗 **Aplicação publicada:** https://multiverside.vercel.app/
 📄 **Relatório de planejamento (Etapa 1):** https://docs.google.com/document/d/1iB9yvL__B5LbhoVHbMfgS8dnIAKA36A4eyBN6UNZkic/edit?usp=sharing
@@ -24,7 +24,7 @@ Praticar JavaScript moderno, React, componentes, estados, eventos, objetos, arra
 
 - React 19
 - JavaScript ES6+
-- Phaser 3 (primeiro minigame)
+- Phaser 3 (minigames)
 - Vite
 - CSS (um arquivo por componente)
 - Font Awesome
@@ -94,7 +94,7 @@ Os dados iniciais reúnem personagens de **The Boys**, **Crepúsculo** e **Marve
 - Personagens cadastrados de universos sem bloqueio de pontuação entram desbloqueados e recrutados. Crepúsculo e Marvel continuam sujeitos às pontuações de desbloqueio.
 - Os demais personagens de universos liberados são recrutados pelo botão com moedas no card da coleção; sem saldo suficiente, o botão fica desabilitado.
 - Personagens de universos ainda bloqueados mostram um cadeado e o requisito de pontuação.
-- O painel de jogos lista apenas personagens recrutados e liberados para jogar.
+- O painel de jogos lista apenas personagens recrutados, com suporte ao minigame escolhido e pertencentes a universos desbloqueados.
 - O Painel do abrigo mostra os totais de personagens recrutados e não recrutados.
 
 Outras regras gerais:
@@ -105,22 +105,32 @@ Outras regras gerais:
 - Nome, obra e personalidade são obrigatórios no cadastro.
 - **Interagir** só pode ser usado com personagens recrutados. Uma vez por dia, recupera a energia do personagem escolhido até o máximo de 100 (não é um acréscimo fixo de 20 pontos).
 
-## 🏃 Primeiro minigame: corrida
+## 🎮 Minigames
+
+### 🏃 Corrida Multiversal
 
 - A corrida tem três pistas. Use as setas, `A` e `D`, os botões na tela ou toque no lado desejado para trocar de pista.
 - Desvie dos obstáculos e colete moedas. A corrida fica mais rápida com o tempo.
 - Uma colisão consome 25 pontos de energia para proteger o personagem. Se ele não tiver pelo menos 25 pontos, a corrida termina.
 - Ao iniciar, a corrida ocupa a tela inteira. O botão "Pausar" abre opções para continuar ou sair salvando os pontos e moedas atuais; a energia já consumida também permanece aplicada. `Esc` pausa a corrida e mostra as mesmas opções.
 - A pontuação e as moedas coletadas são somadas ao progresso local do jogador.
-- Hughie Campbell e Luz-Estrela são os personagens disponíveis no início.
+- Hughie Campbell e Luz-Estrela começam recrutados e podem jogar desde o início. Bella Swan, Edward Cullen, Homem-Aranha e Homem de Ferro também têm sprites para minigames, mas precisam ser recrutados e ter seus universos desbloqueados.
 - A pontuação acumulada libera Crepúsculo aos 6.000 pontos e Marvel aos 15.000 pontos; The Boys fica aberto desde o início. Um universo liberado continua aberto.
 - Os outros personagens podem ser recrutados com moedas: Comum custa 125, Raro 225, Épico 350 e Lendário 500.
 - Pontuação, moedas, personagens recrutados e personagem selecionado ficam salvos no navegador.
 - O motor do jogo é carregado quando a corrida começa; os menus, o catálogo e a persistência continuam sob responsabilidade do React.
 
-### Personagens e sprites da corrida
+### 🚀 Sky Jump
 
-No jogo atual, Hughie e Luz-Estrela têm spritesheets animados de oito quadros, e Bella tem uma sequência de sete quadros. Edward, Homem-Aranha e Homem de Ferro usam o retrato estático como imagem do corredor; isso não equivale a uma animação em spritesheet. Personagens de universos adicionais também precisam ser cadastrados nas regras de progressão e receber suporte explícito antes de aparecerem como corredores.
+- O personagem salta automaticamente entre plataformas; use as setas, `A` e `D`, os botões ou toque nas laterais para se mover.
+- A altura percorrida gera pontos, e moedas aparecem sobre algumas plataformas para serem coletadas durante os saltos.
+- As plataformas são geradas continuamente conforme o personagem sobe. A partida termina se ele cair.
+- Sky Jump abre em tela cheia e tem pausa com opções para continuar ou sair salvando os pontos e as moedas da tentativa.
+- Pontuação, recorde, moedas coletadas e partidas concluídas são registrados separadamente para cada minigame; o saldo de moedas fica compartilhado entre os jogos.
+
+### Personagens e sprites
+
+Na corrida, Hughie, Luz-Estrela e Bella usam spritesheets animados de oito quadros. Edward, Homem-Aranha e Homem de Ferro ainda usam retratos estáticos na corrida. Sky Jump também usa folhas animadas para Bella, Edward, Homem-Aranha e Homem de Ferro; os demais personagens usam a imagem de cadastro. Consulte `src/features/corrida/SPRITES.md` para dimensões e arquivos das folhas da corrida.
 
 ## 🌟 Desafios extras selecionados
 

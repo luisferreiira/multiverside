@@ -144,6 +144,12 @@ function App() {
               moedasColetadas: Number(salvo.estatisticasPorJogo?.corrida?.moedasColetadas) || 0,
               partidas: Number(salvo.estatisticasPorJogo?.corrida?.partidas) || Number(salvo.partidas) || 0,
             },
+            skyjump: {
+              pontuacao: Number(salvo.estatisticasPorJogo?.skyjump?.pontuacao) || 0,
+              melhorPontuacao: Number(salvo.estatisticasPorJogo?.skyjump?.melhorPontuacao) || 0,
+              moedasColetadas: Number(salvo.estatisticasPorJogo?.skyjump?.moedasColetadas) || 0,
+              partidas: Number(salvo.estatisticasPorJogo?.skyjump?.partidas) || 0,
+            },
           },
         };
       }
@@ -157,7 +163,10 @@ function App() {
       moedas: 0,
       partidas: 0,
       melhorPontuacao: 0,
-      estatisticasPorJogo: { corrida: { pontuacao: 0, melhorPontuacao: 0, moedasColetadas: 0, partidas: 0 } },
+      estatisticasPorJogo: {
+        corrida: { pontuacao: 0, melhorPontuacao: 0, moedasColetadas: 0, partidas: 0 },
+        skyjump: { pontuacao: 0, melhorPontuacao: 0, moedasColetadas: 0, partidas: 0 },
+      },
     };
   });
   const [modoJogo, setModoJogo] = useState(false);
@@ -188,6 +197,20 @@ function App() {
   function sairDaCorrida() {
     setCorridaAtiva(false);
     setResultadoCorrida(null);
+    if (document.fullscreenElement) {
+      const saidaTelaCheia = document.exitFullscreen?.();
+      saidaTelaCheia?.catch(() => {});
+    }
+  }
+
+  function iniciarSkyJumpEmTelaCheia() {
+    setSkyJumpAtivo(true);
+    const pedidoTelaCheia = document.documentElement.requestFullscreen?.();
+    pedidoTelaCheia?.catch(() => {});
+  }
+
+  function sairDoSkyJump() {
+    setSkyJumpAtivo(false);
     if (document.fullscreenElement) {
       const saidaTelaCheia = document.exitFullscreen?.();
       saidaTelaCheia?.catch(() => {});
@@ -370,17 +393,31 @@ function App() {
     }));
   }
 
-  function concluirSkyJump(resultado) {
+  function concluirSkyJump(resultado, partidaConcluida = true) {
+    const pontuacao = Number(resultado?.pontuacao) || 0;
+    const moedas = Number(resultado?.moedas) || 0;
+    const pontuacaoAnterior = progressoJogo.pontuacao;
+    const novaPontuacao = pontuacaoAnterior + pontuacao;
+    const novosUniversos = UNIVERSOS_JOGO.filter((universo) => (
+      universo.pontuacaoNecessaria > pontuacaoAnterior
+      && universo.pontuacaoNecessaria <= novaPontuacao
+    ));
+    if (novosUniversos.length) {
+      setMensagem(`Novo${novosUniversos.length > 1 ? "s universos" : " universo"} desbloqueado${novosUniversos.length > 1 ? "s" : ""}: ${novosUniversos.map((universo) => universo.nome).join(", ")}!`);
+    }
     setProgressoJogo((progresso) => {
       const anterior = progresso.estatisticasPorJogo?.skyjump || { pontuacao: 0, melhorPontuacao: 0, partidas: 0 };
       return {
         ...progresso,
+        pontuacao: progresso.pontuacao + pontuacao,
+        moedas: progresso.moedas + moedas,
         estatisticasPorJogo: {
           ...progresso.estatisticasPorJogo,
           skyjump: {
-            pontuacao: anterior.pontuacao + resultado.pontuacao,
-            melhorPontuacao: Math.max(anterior.melhorPontuacao, resultado.pontuacao),
-            partidas: anterior.partidas + 1,
+            pontuacao: anterior.pontuacao + pontuacao,
+            melhorPontuacao: Math.max(anterior.melhorPontuacao, pontuacao),
+            moedasColetadas: (anterior.moedasColetadas || 0) + moedas,
+            partidas: anterior.partidas + Number(partidaConcluida),
           },
         },
       };
@@ -729,7 +766,9 @@ function App() {
                 <h2>Multiverside: modo jogo</h2>
                 <p className="texto-suave">Recrute personagens na coleção. Aqui você escolhe quem já faz parte da sua equipe.</p>
               </div>
-              <button className="botao-secundario" onClick={() => setModoJogo(false)}>Voltar à coleção</button>
+              <div className="acoes-modo-jogo">
+                <button className="botao-secundario" onClick={() => setModoJogo(false)}>Voltar à coleção</button>
+              </div>
             </div>
 
             <section className="jogadores-compartilhados" aria-labelledby="recrutados-jogo-titulo">
@@ -804,7 +843,7 @@ function App() {
                   type="button"
                   className={`minigame-cartao${minigameSelecionado === "corrida" ? " selecionado" : ""}`}
                   aria-pressed={minigameSelecionado === "corrida"}
-                  disabled={corridaAtiva}
+                  disabled={corridaAtiva || skyJumpAtivo}
                   onClick={() => setMinigameSelecionado("corrida")}
                 >
                   <i className="fa-solid fa-person-running" aria-hidden="true" />
@@ -819,7 +858,7 @@ function App() {
                   onClick={() => setMinigameSelecionado("skyjump")}
                 >
                   <i className="fa-solid fa-arrow-up" aria-hidden="true" />
-                  <span><strong>Sky Jump</strong><small>Pule entre plataformas e alcance a maior altura.</small></span>
+                  <span><strong>Sky Jump</strong><small>Pule entre plataformas, colete moedas e aumente sua pontuação.</small></span>
                   <span>{skyJumpAtivo ? "Em andamento" : minigameSelecionado === "skyjump" ? "Selecionado" : "Selecionar"}</span>
                 </button>
               </div>
@@ -869,19 +908,27 @@ function App() {
                 <div className="minigame-detalhe">
                   <h4>Estatísticas · Sky Jump</h4>
                   <div className="progresso-jogo" aria-label="Estatísticas do Sky Jump">
-                    <div><i className="fa-solid fa-star" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.skyjump?.pontuacao || 0}</strong><span>Altura acumulada</span></div>
+                    <div><i className="fa-solid fa-star" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.skyjump?.pontuacao || 0}</strong><span>Pontos acumulados</span></div>
                     <div><i className="fa-solid fa-trophy" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.skyjump?.melhorPontuacao || 0}</strong><span>Recorde</span></div>
+                    <div><i className="fa-solid fa-coins" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.skyjump?.moedasColetadas || 0}</strong><span>Moedas coletadas neste jogo</span></div>
                     <div><i className="fa-solid fa-flag-checkered" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.skyjump?.partidas || 0}</strong><span>Partidas</span></div>
                   </div>
+                  <p className="nota-jogo">As moedas aparecem sobre as plataformas. A pontuação conta para os desbloqueios e as moedas vão para o saldo compartilhado.</p>
                   {skyJumpAtivo && personagemSelecionado ? (
-                    <SkyJump
-                      personagem={personagemSelecionado}
-                      recorde={progressoJogo.estatisticasPorJogo?.skyjump?.melhorPontuacao || 0}
-                      onFinish={concluirSkyJump}
-                      onClose={() => setSkyJumpAtivo(false)}
-                    />
+                    <div className="corrida-em-andamento skyjump-em-andamento">
+                      <SkyJump
+                        personagem={personagemSelecionado}
+                        recorde={progressoJogo.estatisticasPorJogo?.skyjump?.melhorPontuacao || 0}
+                        onFinish={concluirSkyJump}
+                        onExit={(progresso) => {
+                          concluirSkyJump(progresso, false);
+                          sairDoSkyJump();
+                        }}
+                        onClose={sairDoSkyJump}
+                      />
+                    </div>
                   ) : (
-                    <button className="botao-iniciar-corrida" disabled={!personagemSelecionado} onClick={() => setSkyJumpAtivo(true)}>
+                    <button className="botao-iniciar-corrida" disabled={!personagemSelecionado} onClick={iniciarSkyJumpEmTelaCheia}>
                       <i className="fa-solid fa-play" /> Começar Sky Jump
                     </button>
                   )}

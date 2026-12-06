@@ -2,15 +2,15 @@
 
 ## Formato que o código carrega hoje
 
-Os spritesheets de Hughie e Luz-Estrela têm oito quadros em uma única linha. A folha da Bella tem sete quadros. Cada sequência é carregada do primeiro ao último quadro, toca a 8 quadros por segundo e se repete. Cada quadro precisa ter o mesmo tamanho. Use PNG com fundo transparente para não cobrir a pista.
+Os spritesheets de Hughie, Luz-Estrela e Bella têm oito quadros em uma única linha. Cada sequência é carregada do primeiro ao último quadro, toca a 8 quadros por segundo e se repete. Cada quadro precisa ter o mesmo tamanho. Use PNG com fundo transparente para não cobrir a pista.
 
 | Personagem | Arquivo atual | Quadro (L × A) | Folha completa (L × A) |
 |---|---|---:|---:|
 | Hughie Campbell | `public/img/hughie-runner-sheet.png` | 344 × 535 px | 2752 × 535 px |
 | Luz-Estrela | `public/img/luzestrela-runner-sheet.png` | 600 × 800 px | 4800 × 800 px |
-| Bella Swan | `public/img/bella-runner-sheet.png` | 344 × 535 px | 2408 × 535 px |
+| Bella Swan | `public/img/bella-runner-sheet.png` | 301 × 535 px | 2408 × 535 px |
 
-As dimensões das duas folhas existentes são diferentes. Para sprites novos, prefira combinar um tamanho de quadro comum com a equipe antes de desenhar, para que os personagens tenham escala visual consistente. O jogo redimensiona o sprite para caber em uma área de 68 × 84 px.
+As dimensões das folhas variam. Para sprites novos, prefira combinar um tamanho de quadro comum com a equipe antes de desenhar, para que os personagens tenham escala visual consistente. O jogo redimensiona o sprite para caber em uma área de 68 × 84 px.
 
 ## Personagens que ainda usam retrato estático
 
