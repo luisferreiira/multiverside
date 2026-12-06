@@ -5,6 +5,9 @@ import "./RunnerGame.css";
 const LARGURA = 480;
 const ALTURA = 640;
 const BORDA_PISTA = 52;
+const HITBOX_JOGADOR = { largura: 38, altura: 50, deslocamentoY: 8 };
+const HITBOX_OBSTACULO = { largura: 42, altura: 30 };
+const HITBOX_MOEDA = { largura: 24, altura: 24 };
 const LARGURA_PISTA = (LARGURA - BORDA_PISTA * 2) / 3;
 const PISTAS = Array.from({ length: 3 }, (_, indice) => (
   BORDA_PISTA + LARGURA_PISTA * (indice + 0.5)
@@ -17,14 +20,19 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
     }
 
     preload() {
-      if (personagem.id === 3 || personagem.id === 4) {
+      if ([3, 4, 10].includes(personagem.id)) {
         const ehHughie = personagem.id === 3;
+        const ehBella = personagem.id === 10;
         this.load.spritesheet(
           "personagem-runner",
-          ehHughie ? "/img/hughie-runner-sheet.png" : "/img/luzestrela-runner-sheet.png",
+          ehHughie
+            ? "/img/hughie-runner-sheet.png"
+            : ehBella
+              ? "/img/bella-runner-sheet.png"
+              : "/img/luzestrela-runner-sheet.png",
           {
-          frameWidth: ehHughie ? 344 : 600,
-          frameHeight: ehHughie ? 535 : 800,
+            frameWidth: ehHughie || ehBella ? 344 : 600,
+            frameHeight: ehHughie || ehBella ? 535 : 800,
           },
         );
       } else if (personagem.imagem) {
@@ -62,6 +70,7 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
       this.indicePista = 1;
       this.objetos = [];
       this.encerrada = false;
+      this.pausada = false;
 
       this.cameras.main.setBackgroundColor(corFundoJogo);
       this.add.rectangle(LARGURA / 2, ALTURA / 2, LARGURA_PISTA * 3, ALTURA, corSuperficieJogo);
@@ -90,13 +99,21 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
       this.sombraJogador = this.add.ellipse(
         PISTAS[this.indicePista], ALTURA - 86, 48, 9, 0x08070d, 0.28,
       ).setDepth(0);
-      if ((personagem.id === 3 || personagem.id === 4) && this.textures.exists("personagem-runner")) {
+      if ([3, 4, 10].includes(personagem.id) && this.textures.exists("personagem-runner")) {
         const ehHughie = personagem.id === 3;
-        const chaveAnimacao = ehHughie ? "corrida-hughie" : "corrida-luz-estrela";
+        const ehBella = personagem.id === 10;
+        const chaveAnimacao = ehHughie
+          ? "corrida-hughie"
+          : ehBella
+            ? "corrida-bella"
+            : "corrida-luz-estrela";
         if (!this.anims.exists(chaveAnimacao)) {
           this.anims.create({
             key: chaveAnimacao,
-            frames: this.anims.generateFrameNumbers("personagem-runner", { start: 0, end: 7 }),
+            frames: this.anims.generateFrameNumbers("personagem-runner", {
+              start: 0,
+              end: ehBella ? 6 : 7,
+            }),
             frameRate: 8,
             repeat: -1,
           });
@@ -140,7 +157,7 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
     }
 
     moverPista(direcao) {
-      if (this.encerrada) return;
+      if (this.encerrada || this.pausada) return;
       this.indicePista = Phaser.Math.Clamp(this.indicePista + direcao, 0, PISTAS.length - 1);
       this.tweens.add({
         targets: [this.jogador, this.sombraJogador],
@@ -193,8 +210,20 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
       });
     }
 
-    update(_tempo, delta) {
+    pausar() {
+      this.pausada = true;
+      this.scene.pause();
+      return { pontuacao: this.pontuacao, moedas: this.moedas };
+    }
+
+    retomar() {
       if (this.encerrada) return;
+      this.pausada = false;
+      this.scene.resume();
+    }
+
+    update(_tempo, delta) {
+      if (this.encerrada || this.pausada) return;
       if (this.teclas?.left.isDown || this.teclasExtras?.esquerda.isDown) {
         if (!this.teclaEsquerdaBaixa) this.moverPista(-1);
         this.teclaEsquerdaBaixa = true;
@@ -219,9 +248,11 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
 
       for (const objeto of [...this.objetos]) {
         this.atualizarObjeto(objeto, delta);
-        const colisao = objeto.pista === this.indicePista
-          && objeto.visual.y >= ALTURA - 156
-          && objeto.visual.y <= ALTURA - 84;
+        const hitboxObjeto = objeto.tipo === "obstaculo" ? HITBOX_OBSTACULO : HITBOX_MOEDA;
+        const colisao = Math.abs(this.jogador.x - objeto.visual.x)
+            <= (HITBOX_JOGADOR.largura + hitboxObjeto.largura) / 2
+          && Math.abs(this.jogador.y + HITBOX_JOGADOR.deslocamentoY - objeto.visual.y)
+            <= (HITBOX_JOGADOR.altura + hitboxObjeto.altura) / 2;
 
         if (colisao && objeto.tipo === "moeda") {
           this.moedas += 1;
@@ -246,7 +277,7 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
   };
 }
 
-function RunnerGame({ personagem, onEnergySpent, onFinish, onRetry, onClose }) {
+function RunnerGame({ personagem, onEnergySpent, onFinish, onRetry, onClose, onExit }) {
   const areaJogoRef = useRef(null);
   const jogoRef = useRef(null);
   const callbacksRef = useRef({});
@@ -254,6 +285,7 @@ function RunnerGame({ personagem, onEnergySpent, onFinish, onRetry, onClose }) {
   const [carregada, setCarregada] = useState(false);
   const [erro, setErro] = useState("");
   const [resultado, setResultado] = useState(null);
+  const [progressoPausado, setProgressoPausado] = useState(null);
   const [sessao, setSessao] = useState(0);
 
   useEffect(() => {
@@ -269,7 +301,7 @@ function RunnerGame({ personagem, onEnergySpent, onFinish, onRetry, onClose }) {
     configuracaoRef.current = {
       personagem: {
         id: personagem.id,
-        imagem: personagem.id === 3 || personagem.id === 4 ? null : personagem.imagem,
+        imagem: [3, 4, 10].includes(personagem.id) ? null : personagem.imagem,
         nome: personagem.nome,
       },
       energiaInicial: personagem.energia,
@@ -312,6 +344,7 @@ function RunnerGame({ personagem, onEnergySpent, onFinish, onRetry, onClose }) {
 
   function tentarNovamente() {
     setResultado(null);
+    setProgressoPausado(null);
     setCarregada(false);
     onRetry?.();
     setSessao((atual) => atual + 1);
@@ -321,8 +354,52 @@ function RunnerGame({ personagem, onEnergySpent, onFinish, onRetry, onClose }) {
     jogoRef.current?.events.emit("corrida:mover", direcao);
   }
 
+  function pausarCorrida() {
+    if (!carregada || resultado) return;
+    const cena = jogoRef.current?.scene.getScene("CenaCorrida");
+    if (!cena) return;
+    setProgressoPausado(cena.pausar());
+  }
+
+  function continuarCorrida() {
+    if (!document.fullscreenElement) {
+      const pedidoTelaCheia = document.documentElement.requestFullscreen?.();
+      pedidoTelaCheia?.catch(() => {});
+    }
+    jogoRef.current?.scene.getScene("CenaCorrida")?.retomar();
+    setProgressoPausado(null);
+  }
+
+  function sairDaCorrida() {
+    if (onExit) onExit(progressoPausado);
+    else onClose?.();
+  }
+
+  useEffect(() => {
+    function pausarAoSairDaTelaCheia() {
+      if (document.fullscreenElement || !carregada || resultado || progressoPausado) return;
+      const cena = jogoRef.current?.scene.getScene("CenaCorrida");
+      if (cena) setProgressoPausado(cena.pausar());
+    }
+
+    document.addEventListener("fullscreenchange", pausarAoSairDaTelaCheia);
+    return () => document.removeEventListener("fullscreenchange", pausarAoSairDaTelaCheia);
+  }, [carregada, progressoPausado, resultado]);
+
   return (
     <div className="runner-jogo">
+      <header className="runner-topo">
+        <h2>Corrida com {personagem.nome}</h2>
+        <button
+          type="button"
+          className={resultado ? "botao-secundario runner-pausar" : "botao-perigo runner-pausar"}
+          onClick={resultado ? onClose : pausarCorrida}
+          disabled={!carregada && !resultado}
+        >
+          <i className={`fa-solid ${resultado ? "fa-xmark" : "fa-pause"}`} aria-hidden="true" />
+          {resultado ? "Sair" : "Pausar"}
+        </button>
+      </header>
       <div className="runner-palco">
         <div className="runner-canvas" ref={areaJogoRef} aria-label={`Corrida de ${personagem.nome}`} />
         {!carregada && <div className="runner-status" role="status">{erro || "Carregando a corrida…"}</div>}
@@ -349,6 +426,20 @@ function RunnerGame({ personagem, onEnergySpent, onFinish, onRetry, onClose }) {
         <span>Use ← e → ou A e D para trocar de pista</span>
         <button type="button" aria-label="Mover para a pista da direita" disabled={Boolean(resultado)} onClick={() => mover(1)}><i className="fa-solid fa-arrow-right" /></button>
       </div>
+      {progressoPausado && (
+        <div className="runner-pausa" role="presentation">
+          <section className="runner-pausa-card" role="dialog" aria-modal="true" aria-labelledby="runner-pausa-titulo">
+            <span className="runner-fim-icone" aria-hidden="true"><i className="fa-solid fa-pause" /></span>
+            <h2 id="runner-pausa-titulo">Corrida pausada</h2>
+            <p>Você tem <strong>{progressoPausado.pontuacao} pontos</strong> e <strong>{progressoPausado.moedas} moedas</strong> nesta tentativa.</p>
+            <p>Ao sair, esses pontos e moedas serão salvos. A energia já gasta também permanece.</p>
+            <div className="runner-pausa-acoes">
+              <button type="button" onClick={continuarCorrida}>Continuar corrida</button>
+              <button type="button" className="botao-secundario" onClick={sairDaCorrida}>Sair e salvar progresso</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

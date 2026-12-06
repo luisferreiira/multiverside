@@ -3,6 +3,19 @@
   margin: 0 auto;
 }
 
+.runner-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100%, 680px);
+  margin: 0 auto;
+  color: var(--cor-texto);
+}
+
+.runner-topo h2 { margin: 0; font-size: 1.1rem; }
+.runner-pausar { min-height: 44px; flex: 0 0 auto; }
+
 .runner-palco {
   position: relative;
   width: 100%;
@@ -89,6 +102,35 @@
 .runner-fim-resumo span { color: var(--cor-texto-suave); font-size: .8rem; }
 .runner-fim-acoes { display: grid; gap: 9px; }
 .runner-fim-acoes button { width: 100%; }
+
+.runner-pausa {
+  position: fixed;
+  inset: 0;
+  z-index: 1002;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgba(10, 8, 18, .76);
+  backdrop-filter: blur(5px);
+}
+
+.runner-pausa-card {
+  width: min(100%, 440px);
+  padding: 24px;
+  color: var(--cor-texto);
+  text-align: center;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .3);
+}
+
+.runner-pausa-card h2 { margin: 0 0 12px; }
+.runner-pausa-card p { color: var(--cor-texto-suave); }
+.runner-pausa-card p strong { color: var(--cor-destaque); }
+.runner-pausa-acoes { display: grid; gap: 9px; margin-top: 18px; }
+.runner-pausa-acoes button { width: 100%; min-height: 44px; }
 
 @keyframes runner-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes runner-card-in {

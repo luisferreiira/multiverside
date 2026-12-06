@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { prepararImagemPersonagem } from "../features/personagens/imagem";
+import { validarCadastroPersonagem } from "../features/personagens/validarPersonagem";
 import "./PersonagemForm.css";
 
 function PersonagemForm({ onCadastrar }) {
@@ -9,18 +11,32 @@ function PersonagemForm({ onCadastrar }) {
   const [personalidade, setPersonalidade] = useState("");
   const [raridade, setRaridade] = useState("Comum");
   const [erro, setErro] = useState("");
+  const [imagem, setImagem] = useState("");
+  const [processandoImagem, setProcessandoImagem] = useState(false);
+  const arquivoImagemRef = useRef(null);
+
+  async function selecionarImagem(evento) {
+    const arquivo = evento.target.files?.[0];
+    if (!arquivo) return;
+    setErro("");
+    setProcessandoImagem(true);
+    try {
+      setImagem(await prepararImagemPersonagem(arquivo));
+    } catch (erroImagem) {
+      setErro(erroImagem.message);
+    } finally {
+      setProcessandoImagem(false);
+      evento.target.value = "";
+    }
+  }
 
   /* Lógica de cadastrar: valida os campos antes de enviar ao App. */
   function enviar(e) {
     e.preventDefault();
 
-    if (!nome.trim() || !obra.trim() || !personalidade.trim()) {
-      setErro("Preencha nome, obra e personalidade.");
-      return;
-    }
-
-    if (Number(energia) < 0 || Number(energia) > 100) {
-      setErro("A energia deve estar entre 0 e 100.");
+    const erroValidacao = validarCadastroPersonagem({ nome, obra, personalidade, energia });
+    if (erroValidacao) {
+      setErro(erroValidacao);
       return;
     }
 
@@ -32,7 +48,7 @@ function PersonagemForm({ onCadastrar }) {
       personalidade: personalidade.trim(),
       raridade,
       status: "Disponível",
-      imagem: "",
+      imagem,
     });
 
     if (erroDoApp) {
@@ -47,6 +63,8 @@ function PersonagemForm({ onCadastrar }) {
     setPersonalidade("");
     setEnergia(50);
     setRaridade("Comum");
+    setImagem("");
+    if (arquivoImagemRef.current) arquivoImagemRef.current.value = "";
   }
 
   return (
@@ -57,6 +75,18 @@ function PersonagemForm({ onCadastrar }) {
         <span>Nome</span>
         <input placeholder="Ex.: Luz-Estrela" value={nome} onChange={(e) => setNome(e.target.value)} required />
       </label>
+
+      <label className="formulario-campo">
+        <span>Imagem do personagem</span>
+        <input ref={arquivoImagemRef} type="file" accept="image/*" onChange={selecionarImagem} />
+        <small>A imagem será reduzida para caber no armazenamento do navegador (máximo 5 MB por arquivo).</small>
+      </label>
+      {imagem && (
+        <div className="formulario-imagem-preview">
+          <img src={imagem} alt="Prévia da imagem selecionada" />
+          <button type="button" className="botao-secundario" onClick={() => setImagem("")}>Remover imagem</button>
+        </div>
+      )}
 
       <label className="formulario-campo">
         <span>Obra / Universo</span>
@@ -97,7 +127,9 @@ function PersonagemForm({ onCadastrar }) {
 
       {erro && <p className="mensagem-erro">{erro}</p>}
 
-      <button className="formulario-botao" type="submit">Cadastrar</button>
+      <button className="formulario-botao" type="submit" disabled={processandoImagem}>
+        {processandoImagem ? "Processando imagem…" : "Cadastrar"}
+      </button>
     </form>
   );
 }

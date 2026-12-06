@@ -4,6 +4,19 @@ export const UNIVERSOS_JOGO = [
   { nome: "Marvel", pontuacaoNecessaria: 15000 },
 ];
 
+function normalizarUniverso(nome) {
+  return String(nome || "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR");
+}
+
+export function encontrarUniversoJogo(nome) {
+  const nomeNormalizado = normalizarUniverso(nome);
+  return UNIVERSOS_JOGO.find((universo) => normalizarUniverso(universo.nome) === nomeNormalizado);
+}
+
 // Apenas dois personagens por universo têm sprites/suporte para minigames.
 export const PERSONAGENS_COM_MINIGAME = [3, 4, 9, 10, 15, 16];
 
@@ -23,5 +36,5 @@ export function precoPersonagem(personagem) {
 }
 
 export function universoDesbloqueado(universo, pontuacao) {
-  return pontuacao >= universo.pontuacaoNecessaria;
+  return !universo || pontuacao >= universo.pontuacaoNecessaria;
 }

@@ -188,8 +188,14 @@ function PersonagemCard({
           <button className="botao-secundario" onClick={() => setEditando(true)}>
             <i className="fa-solid fa-pen" /> Editar
           </button>
-          <button className="botao-perigo" onClick={() => onRemover(personagem.id)}>
-            <i className="fa-solid fa-trash" /> Remover
+          <button
+            className={suportaMinigame ? "botao-secundario" : "botao-perigo"}
+            disabled={suportaMinigame}
+            title={suportaMinigame ? "Personagens com suporte a minigames não podem ser excluídos" : "Excluir personagem"}
+            aria-label={suportaMinigame ? `${personagem.nome} é protegido e não pode ser excluído` : `Excluir ${personagem.nome}`}
+            onClick={() => onRemover(personagem.id)}
+          >
+            <i className={`fa-solid ${suportaMinigame ? "fa-lock" : "fa-trash"}`} /> {suportaMinigame ? "Protegido" : "Remover"}
           </button>
         </div>
       </div>

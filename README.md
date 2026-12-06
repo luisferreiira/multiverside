@@ -60,7 +60,7 @@ Cada personagem é um objeto e a coleção é um array, em `src/data/personagens
 | `personalidade` | texto | Ex.: Corajosa, Impulsivo |
 | `raridade` | texto | Comum, Raro, Épico ou Lendário |
 | `status` | texto | Campo legado da coleção; o recrutamento do jogo é salvo no progresso do jogador |
-| `imagem` | texto | Caminho local, em `public/img` |
+| `imagem` | texto | Caminho em `public/img` para os personagens iniciais ou imagem processada em data URL para personagens cadastrados |
 | `obra` | texto | Universo de origem (The Boys, Crepúsculo, Marvel...) |
 | `favorito` | booleano | Marcado pelo usuário |
 
@@ -78,6 +78,7 @@ Os dados iniciais reúnem personagens de **The Boys**, **Crepúsculo** e **Marve
 - Interação com o personagem
 - Edição no próprio cartão
 - Remoção com confirmação
+- Edição com confirmação
 - Painel com indicadores da coleção
 - Identidade personalizada do abrigo
 - Nome do usuário e saudação
@@ -90,6 +91,7 @@ Os dados iniciais reúnem personagens de **The Boys**, **Crepúsculo** e **Marve
 ## 🏠 Regras da coleção e do recrutamento
 
 - Hughie Campbell e Luz-Estrela começam recrutados sem custo.
+- Personagens cadastrados de universos sem bloqueio de pontuação entram desbloqueados e recrutados. Crepúsculo e Marvel continuam sujeitos às pontuações de desbloqueio.
 - Os demais personagens de universos liberados são recrutados pelo botão com moedas no card da coleção; sem saldo suficiente, o botão fica desabilitado.
 - Personagens de universos ainda bloqueados mostram um cadeado e o requisito de pontuação.
 - O painel de jogos lista apenas personagens recrutados e liberados para jogar.
@@ -99,20 +101,26 @@ Outras regras gerais:
 
 - A energia deve estar entre 0 e 100.
 - Não é permitido cadastrar ou editar um personagem com nome já existente.
+- Personagens com suporte a minigames não podem ser excluídos.
 - Nome, obra e personalidade são obrigatórios no cadastro.
-- **Interagir** só pode ser usado com personagens recrutados e recupera 20 pontos de energia, até 100, para um único personagem por dia.
+- **Interagir** só pode ser usado com personagens recrutados. Uma vez por dia, recupera a energia do personagem escolhido até o máximo de 100 (não é um acréscimo fixo de 20 pontos).
 
 ## 🏃 Primeiro minigame: corrida
 
 - A corrida tem três pistas. Use as setas, `A` e `D`, os botões na tela ou toque no lado desejado para trocar de pista.
 - Desvie dos obstáculos e colete moedas. A corrida fica mais rápida com o tempo.
 - Uma colisão consome 25 pontos de energia para proteger o personagem. Se ele não tiver pelo menos 25 pontos, a corrida termina.
+- Ao iniciar, a corrida ocupa a tela inteira. O botão "Pausar" abre opções para continuar ou sair salvando os pontos e moedas atuais; a energia já consumida também permanece aplicada. `Esc` pausa a corrida e mostra as mesmas opções.
 - A pontuação e as moedas coletadas são somadas ao progresso local do jogador.
 - Hughie Campbell e Luz-Estrela são os personagens disponíveis no início.
-- A pontuação acumulada libera Crepúsculo aos 12.000 pontos e Marvel aos 30.000 pontos; The Boys fica aberto desde o início. Um universo liberado continua aberto.
+- A pontuação acumulada libera Crepúsculo aos 6.000 pontos e Marvel aos 15.000 pontos; The Boys fica aberto desde o início. Um universo liberado continua aberto.
 - Os outros personagens podem ser recrutados com moedas: Comum custa 125, Raro 225, Épico 350 e Lendário 500.
 - Pontuação, moedas, personagens recrutados e personagem selecionado ficam salvos no navegador.
 - O motor do jogo é carregado quando a corrida começa; os menus, o catálogo e a persistência continuam sob responsabilidade do React.
+
+### Personagens e sprites da corrida
+
+No jogo atual, Hughie e Luz-Estrela têm spritesheets animados de oito quadros, e Bella tem uma sequência de sete quadros. Edward, Homem-Aranha e Homem de Ferro usam o retrato estático como imagem do corredor; isso não equivale a uma animação em spritesheet. Personagens de universos adicionais também precisam ser cadastrados nas regras de progressão e receber suporte explícito antes de aparecerem como corredores.
 
 ## 🌟 Desafios extras selecionados
 
@@ -132,49 +140,39 @@ Não foram escolhidos: Hora de cuidar, Adoção com história, Conquistas do cui
 - **Recrutamento + Painel do abrigo:** ao recrutar, os totais de não recrutados e recrutados são recalculados e exibidos na hora.
 - **Recrutamento + Encontre seu companheiro:** o menu "Recrutados" ativa o filtro e mostra só os personagens da equipe.
 
-## 🧪 Regras e testes dos desafios
+## 🧪 Regras e cenários de conferência
 
-Cada caso abaixo foi executado com **testes automatizados** (Vitest + Testing Library, em ambiente simulado de navegador) em 10/10/2026. Todos passaram (20 testes, incluindo os da central de adoção). A parte visual e a publicação devem ser conferidas manualmente em https://multiverside.vercel.app/.
+Os cenários abaixo descrevem o comportamento esperado para conferência manual. Este repositório não declara Vitest nem Testing Library nas dependências e não possui um script de testes automatizados.
 
 ### 1. Encontre seu companheiro
 
 - **Regra:** a pesquisa por nome e todos os filtros (obra, espécie, personalidade, raridade e status) funcionam juntos, e um personagem só aparece se atender a todos. As opções dos filtros são montadas a partir dos próprios dados, então novos cadastros aparecem sozinhos. Os filtros não alteram os dados salvos.
 - **Teste esperado:** pesquisar "Thor" mostra apenas o Thor. Selecionar espécie Vampiro e raridade Lendário mostra só quem atende aos dois critérios.
-  - Resultado obtido: ✅ passou.
 - **Exceção:** pesquisar um nome inexistente mostra "Nenhum personagem encontrado.", sem travar a página.
-  - Resultado obtido: ✅ passou.
 
 ### 2. Meus favoritos
 
 - **Regra:** o botão de coração alterna o personagem entre favorito e não favorito. O botão "Meus favoritos" (ou o menu Favoritos) mostra só os favoritos. Favoritar não altera espécie, energia, raridade nem status.
 - **Teste esperado:** favoritar o Thor, ativar o filtro e recarregar a página: ele continua favorito e aparece na lista de favoritos.
-  - Resultado obtido: ✅ passou.
 - **Exceção:** com o filtro ativo e nenhum favorito, aparece "Nenhum personagem encontrado."; ao desfavoritar, o personagem continua na coleção principal.
-  - Resultado obtido: ✅ passou.
 
 ### 3. Identidade do abrigo
 
 - **Regra:** o nome do abrigo aparece no cabeçalho e o tema claro/escuro altera só a aparência. As preferências ficam salvas no navegador.
 - **Teste esperado:** trocar o nome para "Abrigo Teste" e ativar o tema escuro; após recarregar, os dois continuam ativos.
-  - Resultado obtido: ✅ passou.
 - **Exceção:** com o nome do abrigo vazio, o título volta para "Multiverside". Trocar o tema não apaga personagens, favoritos nem adoções.
-  - Resultado obtido: ✅ passou.
 
 ### 4. Abrigo com memória
 
 - **Regra:** personagens, nome do abrigo, nome do usuário e tema são salvos no `localStorage` a cada alteração. Uma chave de versão atualiza a lista inicial sem perder os personagens cadastrados pelo usuário.
 - **Teste esperado:** cadastrar um personagem, favoritar outro e recrutar um terceiro com moedas; após recarregar, dados e equipe são recuperados.
-  - Resultado obtido: ✅ passou.
 - **Exceção:** se o dado salvo estiver corrompido, o app carrega a lista inicial sem impedir a abertura.
-  - Resultado obtido: ✅ passou.
 
 ### 5. Painel do abrigo
 
 - **Regra:** os totais (personagens, não recrutados, recrutados, favoritos e por espécie) são calculados a partir da lista e do progresso do jogador.
 - **Teste esperado:** ao recrutar um personagem, o saldo diminui pelo preço e os totais de recrutados são atualizados.
-  - Resultado obtido: ✅ passou.
 - **Exceção:** remover o único personagem de uma espécie (Lobisomem) faz essa espécie sair do painel, e remover todos deixa os contadores em zero, sem valores negativos.
-  - Resultado obtido: ✅ passou.
 
 ## 🕓 Versões intermediárias
 
@@ -209,7 +207,7 @@ Cada caso abaixo foi executado com **testes automatizados** (Vitest + Testing Li
 ## ⚠️ Limitações conhecidas
 
 - Os dados ficam só no navegador (`localStorage`): cada navegador ou dispositivo guarda a sua própria coleção.
-- Personagens cadastrados pelo formulário ficam sem imagem (aparece a inicial do nome), pois o upload de imagem não foi implementado.
+- O cadastro aceita imagens de até 5 MB, reduzidas para até 512 × 512 e guardadas junto aos dados no `localStorage`; por isso, elas continuam disponíveis apenas naquele navegador e dispositivo.
 - As imagens somam cerca de 23 MB e várias passam de 2 MB. Comprimi-las deixaria a página mais rápida.
 - Quatro dos nove desafios extras não foram implementados.
 
@@ -224,6 +222,10 @@ src/
 │   └── PersonagemForm.css
 ├── data/
 │   └── personagens.js
+├── features/
+│   ├── corrida/       (minigame, regras de energia e guia de sprites)
+│   ├── progressao/    (universos, recrutamento e preços)
+│   └── personagens/   (validação e processamento das imagens do cadastro)
 ├── App.jsx
 ├── App.css
 ├── index.css
@@ -234,9 +236,9 @@ public/
 
 ## 🤖 Uso de IA
 
-A IA foi utilizada como apoio ao planejamento, à revisão dos requisitos, à análise do código, à identificação de inconsistências (como o erro dos caminhos de imagem), à criação do menu hambúrguer e do filtro de recrutados, à elaboração dos testes automatizados e à redação desta documentação.
+A IA foi utilizada como apoio ao planejamento, à revisão dos requisitos, à análise do código, à identificação de inconsistências (como o erro dos caminhos de imagem), à criação do menu hambúrguer e do filtro de recrutados, ao processamento de imagens do cadastro e à redação desta documentação.
 
-As sugestões foram adaptadas ao projeto e verificadas por revisão do código, pelos comandos `npm run lint` e `npm run build`, pelos testes automatizados e pela execução da aplicação no navegador. A dupla se compromete a explicar o código entregue e a alterar regras na apresentação sem consulta à IA.
+As sugestões foram adaptadas ao projeto e verificadas por revisão do código e pelos comandos `npm run lint` e `npm run build`. A dupla se compromete a explicar o código entregue e a alterar regras na apresentação sem consulta à IA.
 
 ## ⚖️ Aviso
 
