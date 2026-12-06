@@ -6,6 +6,7 @@ import PersonagemCard from "./components/PersonagemCard";
 
 import PersonagemForm from "./components/PersonagemForm";
 import RunnerGame from "./features/corrida/RunnerGame";
+import SkyJump from "./features/skyjump/SkyJump";
 import { CUSTO_PROTECAO, ENERGIA_DIARIA, ENERGIA_MAXIMA } from "./features/corrida/regras";
 import { precoPersonagem, UNIVERSOS_JOGO, universoDesbloqueado } from "./features/progressao/regras";
 
@@ -150,6 +151,15 @@ function App() {
   });
   const [modoJogo, setModoJogo] = useState(false);
   const [corridaAtiva, setCorridaAtiva] = useState(false);
+  const [minigameAtivo, setMinigameAtivo] = useState(null);
+  const [estatisticasMinigames, setEstatisticasMinigames] = useState(() => {
+    try {
+      const salvas = JSON.parse(localStorage.getItem("estatisticasMinigames")) || {};
+      return { ...salvas, corrida: salvas.corrida || { partidas: progressoJogo.partidas, recorde: progressoJogo.melhorPontuacao } };
+    } catch {
+      return { corrida: { partidas: progressoJogo.partidas, recorde: progressoJogo.melhorPontuacao } };
+    }
+  });
   const [resultadoCorrida, setResultadoCorrida] = useState(null);
   const [interacaoDiaria, setInteracaoDiaria] = useState(() => {
     try {
@@ -174,6 +184,7 @@ function App() {
   useEffect(() => localStorage.setItem("temaEscuro", String(temaEscuro)), [temaEscuro]);
   useEffect(() => localStorage.setItem("progressoJogo", JSON.stringify(progressoJogo)), [progressoJogo]);
   useEffect(() => localStorage.setItem("interacaoDiaria", JSON.stringify(interacaoDiaria)), [interacaoDiaria]);
+  useEffect(() => localStorage.setItem("estatisticasMinigames", JSON.stringify(estatisticasMinigames)), [estatisticasMinigames]);
 
 
 
@@ -286,7 +297,15 @@ function App() {
     )));
   }
 
+  function registrarPartida(nome, pontuacao) {
+    setEstatisticasMinigames((atuais) => {
+      const anterior = atuais[nome] || { partidas: 0, recorde: 0 };
+      return { ...atuais, [nome]: { partidas: anterior.partidas + 1, recorde: Math.max(anterior.recorde, pontuacao) } };
+    });
+  }
+
   function concluirCorrida(resultado) {
+    registrarPartida("corrida", resultado.pontuacao);
     setResultadoCorrida(resultado);
     const pontuacaoAnterior = progressoJogo.pontuacao;
     const novaPontuacao = pontuacaoAnterior + resultado.pontuacao;
@@ -639,7 +658,7 @@ function App() {
                 <h2>Multiverside: modo jogo</h2>
                 <p className="texto-suave">Recrute personagens na coleção. Aqui você escolhe quem já faz parte da sua equipe.</p>
               </div>
-              <button className="botao-secundario" onClick={() => setModoJogo(false)}>Voltar à coleção</button>
+              <button className="botao-secundario" onClick={() => { setModoJogo(false); setMinigameAtivo(null); setCorridaAtiva(false); }}>Voltar à coleção</button>
             </div>
 
             <div className="progresso-jogo" aria-label="Progresso do jogador">
@@ -649,7 +668,49 @@ function App() {
               <div><i className="fa-solid fa-flag-checkered" aria-hidden="true" /><strong>{progressoJogo.partidas}</strong><span>Corridas</span></div>
             </div>
 
-            {corridaAtiva && personagemSelecionado ? (
+            <section className="recursos-compartilhados">
+              <h3>Personagens recrutados · equipe e energia compartilhadas</h3>
+              <p className="texto-suave">Sua equipe e a energia de cada personagem estão disponíveis em todos os minigames.</p>
+              {personagensDoJogo.length ? <div className="selecao-corredor">
+                {personagensDoJogo.map((personagem) => {
+                  const selecionado = personagem.id === idSelecionado;
+                  return <button type="button" key={personagem.id} className={"selecao-personagem" + (selecionado ? " selecionado" : "")} aria-pressed={selecionado} onClick={() => selecionarPersonagemJogo(personagem.id)}>
+                    {([9, 15, 16].includes(personagem.id))
+                      ? <div className={"personagem-animado personagem-animado-" + personagem.id} aria-hidden="true" />
+                      : personagem.imagem ? <img src={personagem.imagem} alt="" /> : <div className="selecao-inicial">{personagem.nome[0]}</div>}
+                    <span><strong>{personagem.nome}</strong><small>{personagem.obra} · Energia {personagem.energia}/{ENERGIA_MAXIMA}</small></span>
+                  </button>;
+                })}
+              </div> : <p className="mensagem-vazia">Recrute personagens na coleção para jogar.</p>}
+              {personagemSelecionado && <div className="resumo-corredor">
+                <strong>{personagemSelecionado.nome}: energia {personagemSelecionado.energia}/{ENERGIA_MAXIMA}</strong>
+                <button className="botao-secundario" disabled={interacaoUsadaHoje || Number(personagemSelecionado.energia) >= ENERGIA_MAXIMA} onClick={() => interagir(personagemSelecionado.id)}>
+                  {interacaoUsadaHoje ? "Interação diária usada" : Number(personagemSelecionado.energia) >= ENERGIA_MAXIMA ? "Energia cheia" : "Interagir e recuperar energia"}
+                </button>
+              </div>}
+            </section>
+
+            <div className="minigames-catalogo"><h3>Minigames</h3><div className="minigames-grade">
+              <article className="minigame-card"><h4>Corrida Multiversal</h4><p>Desvie dos obstáculos e colete moedas.</p>
+                <p>Recorde {estatisticasMinigames.corrida?.recorde ?? progressoJogo.melhorPontuacao} · Partidas {estatisticasMinigames.corrida?.partidas ?? progressoJogo.partidas}</p>
+                <button disabled={!personagemSelecionado || Boolean(minigameAtivo)} onClick={() => { setMinigameAtivo("corrida"); setCorridaAtiva(true); setResultadoCorrida(null); }}>Jogar corrida</button>
+              </article>
+              <article className="minigame-card"><h4>Sky Jump</h4><p>Pule entre plataformas e alcance a maior altura.</p>
+                <p>Recorde {estatisticasMinigames.skyjump?.recorde || 0} · Partidas {estatisticasMinigames.skyjump?.partidas || 0}</p>
+                <button disabled={!personagemSelecionado || Boolean(minigameAtivo)} onClick={() => setMinigameAtivo("skyjump")}>Jogar Sky Jump</button>
+              </article>
+            </div></div>
+
+            {minigameAtivo && <div className="corrida-em-andamento">
+              <div className="lista-topo"><h3>{minigameAtivo === "corrida" ? "Corrida Multiversal" : "Sky Jump"} · {personagemSelecionado?.nome}</h3>
+                <button className="botao-perigo" onClick={() => { setMinigameAtivo(null); setCorridaAtiva(false); setResultadoCorrida(null); }}>Sair do minigame</button>
+              </div>
+              {minigameAtivo === "corrida"
+                ? <RunnerGame personagem={personagemSelecionado} onEnergySpent={(energia) => gastarEnergia(personagemSelecionado.id, energia)} onFinish={concluirCorrida} onRetry={() => setResultadoCorrida(null)} onClose={() => { setMinigameAtivo(null); setCorridaAtiva(false); setResultadoCorrida(null); }} />
+                : <SkyJump personagem={personagemSelecionado} recorde={estatisticasMinigames.skyjump?.recorde || 0} onFinish={(resultado) => registrarPartida("skyjump", resultado.pontuacao)} onClose={() => setMinigameAtivo(null)} />}
+            </div>}
+
+            {resultadoCorrida?.abandonada ? (corridaAtiva && personagemSelecionado ? (
               <div className="corrida-em-andamento">
                 <div className="lista-topo">
                   <h3>Corrida com {personagemSelecionado.nome}</h3>
@@ -724,7 +785,7 @@ function App() {
                   <i className="fa-solid fa-play" /> Começar corrida
                 </button>
               </>
-            )}
+            )) : null}
           </section>
         )}
 
