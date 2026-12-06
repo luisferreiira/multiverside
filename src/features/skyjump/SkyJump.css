@@ -1,0 +1,21 @@
+.skyjump { width: min(100%, 480px); margin: 0 auto; }
+.skyjump-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.skyjump-stage { position: relative; }
+.skyjump-canvas { width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--cor-borda); border-radius: var(--raio); background: #201b31; }
+.skyjump-canvas canvas { display: block; max-width: 100%; max-height: 100%; margin: 0 auto; }
+.skyjump-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: #171421c9; border-radius: var(--raio); }
+.skyjump-overlay section { display: grid; gap: 10px; width: min(100%, 320px); padding: 22px; text-align: center; background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: var(--raio); }
+.skyjump-overlay h3, .skyjump-overlay p { margin: 0; }
+.skyjump-help { margin: 10px 0; color: var(--cor-texto-suave); text-align: center; font-size: .9rem; }
+.minigames-catalogo { margin-top: 24px; }
+.minigames-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.minigame-card { display: grid; gap: 10px; padding: 18px; background: var(--cor-superficie-2); border: 1px solid var(--cor-borda); border-radius: var(--raio); }
+.minigame-card h4, .minigame-card p { margin: 0; }
+.minigame-card p { color: var(--cor-texto-suave); }
+.minigame-card button { width: 100%; }
+.recursos-compartilhados { margin: 20px 0; padding: 16px; background: var(--cor-superficie-2); border-radius: var(--raio); }
+.personagem-animado { width: 64px; height: 64px; flex: 0 0 64px; background-size: 400% 200%; background-repeat: no-repeat; background-position: 0 0; }
+.personagem-animado-9 { background-image: url("/img/edward-runner.png"); background-size: 500% 100%; }
+.personagem-animado-15 { background-image: url("/img/spiderman-runner.png"); background-size: 400% 100%; }
+.personagem-animado-16 { background-image: url("/img/ironman-runner.png"); background-size: 500% 100%; }
+@media (max-width: 520px) { .minigames-grade { grid-template-columns: 1fr; } }

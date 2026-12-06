@@ -7,6 +7,7 @@ import PersonagemCard from "./components/PersonagemCard";
 import PersonagemForm from "./components/PersonagemForm";
 import ConfirmacaoModal from "./components/ConfirmacaoModal";
 import RunnerGame from "./features/corrida/RunnerGame";
+import SkyJump from "./features/skyjump/SkyJump";
 import { CUSTO_PROTECAO, ENERGIA_MAXIMA } from "./features/corrida/regras";
 import { encontrarUniversoJogo, precoPersonagem, temSuporteMinigame, UNIVERSOS_JOGO, universoDesbloqueado } from "./features/progressao/regras";
 
@@ -161,6 +162,7 @@ function App() {
   });
   const [modoJogo, setModoJogo] = useState(false);
   const [corridaAtiva, setCorridaAtiva] = useState(false);
+  const [skyJumpAtivo, setSkyJumpAtivo] = useState(false);
   const [minigameSelecionado, setMinigameSelecionado] = useState("corrida");
   const [resultadoCorrida, setResultadoCorrida] = useState(null);
   const [interacaoDiaria, setInteracaoDiaria] = useState(() => {
@@ -366,6 +368,23 @@ function App() {
         },
       },
     }));
+  }
+
+  function concluirSkyJump(resultado) {
+    setProgressoJogo((progresso) => {
+      const anterior = progresso.estatisticasPorJogo?.skyjump || { pontuacao: 0, melhorPontuacao: 0, partidas: 0 };
+      return {
+        ...progresso,
+        estatisticasPorJogo: {
+          ...progresso.estatisticasPorJogo,
+          skyjump: {
+            pontuacao: anterior.pontuacao + resultado.pontuacao,
+            melhorPontuacao: Math.max(anterior.melhorPontuacao, resultado.pontuacao),
+            partidas: anterior.partidas + 1,
+          },
+        },
+      };
+    });
   }
 
   function selecionarPersonagemJogo(id) {
@@ -792,6 +811,17 @@ function App() {
                   <span><strong>Corrida multiversal</strong><small>Desvie dos obstáculos e colete moedas.</small></span>
                   <span>{corridaAtiva ? "Em andamento" : minigameSelecionado === "corrida" ? "Selecionada" : "Selecionar"}</span>
                 </button>
+                <button
+                  type="button"
+                  className={`minigame-cartao${minigameSelecionado === "skyjump" ? " selecionado" : ""}`}
+                  aria-pressed={minigameSelecionado === "skyjump"}
+                  disabled={corridaAtiva || skyJumpAtivo}
+                  onClick={() => setMinigameSelecionado("skyjump")}
+                >
+                  <i className="fa-solid fa-arrow-up" aria-hidden="true" />
+                  <span><strong>Sky Jump</strong><small>Pule entre plataformas e alcance a maior altura.</small></span>
+                  <span>{skyJumpAtivo ? "Em andamento" : minigameSelecionado === "skyjump" ? "Selecionado" : "Selecionar"}</span>
+                </button>
               </div>
 
               {minigameSelecionado === "corrida" && (
@@ -832,6 +862,28 @@ function App() {
                         <i className="fa-solid fa-play" /> Começar corrida
                       </button>
                     </>
+                  )}
+                </div>
+              )}
+              {minigameSelecionado === "skyjump" && (
+                <div className="minigame-detalhe">
+                  <h4>Estatísticas · Sky Jump</h4>
+                  <div className="progresso-jogo" aria-label="Estatísticas do Sky Jump">
+                    <div><i className="fa-solid fa-star" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.skyjump?.pontuacao || 0}</strong><span>Altura acumulada</span></div>
+                    <div><i className="fa-solid fa-trophy" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.skyjump?.melhorPontuacao || 0}</strong><span>Recorde</span></div>
+                    <div><i className="fa-solid fa-flag-checkered" aria-hidden="true" /><strong>{progressoJogo.estatisticasPorJogo?.skyjump?.partidas || 0}</strong><span>Partidas</span></div>
+                  </div>
+                  {skyJumpAtivo && personagemSelecionado ? (
+                    <SkyJump
+                      personagem={personagemSelecionado}
+                      recorde={progressoJogo.estatisticasPorJogo?.skyjump?.melhorPontuacao || 0}
+                      onFinish={concluirSkyJump}
+                      onClose={() => setSkyJumpAtivo(false)}
+                    />
+                  ) : (
+                    <button className="botao-iniciar-corrida" disabled={!personagemSelecionado} onClick={() => setSkyJumpAtivo(true)}>
+                      <i className="fa-solid fa-play" /> Começar Sky Jump
+                    </button>
                   )}
                 </div>
               )}

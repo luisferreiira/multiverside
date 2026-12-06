@@ -12,6 +12,11 @@ const LARGURA_PISTA = (LARGURA - BORDA_PISTA * 2) / 3;
 const PISTAS = Array.from({ length: 3 }, (_, indice) => (
   BORDA_PISTA + LARGURA_PISTA * (indice + 0.5)
 ));
+const SPRITES_PERSONAGENS = {
+  9: { animacao: "corrida-edward", arquivo: "edward-runner.png", frameWidth: 434, frameHeight: 724, frames: 5 },
+  15: { animacao: "corrida-spider-man", arquivo: "spiderman-runner.png", frameWidth: 276, frameHeight: 230, frames: 4 },
+  16: { animacao: "corrida-homem-de-ferro", arquivo: "ironman-runner.png", frameWidth: 275, frameHeight: 246, frames: 5 },
+};
 
 function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
   return class CenaCorrida extends Phaser.Scene {
@@ -35,6 +40,12 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
             frameHeight: ehHughie || ehBella ? 535 : 800,
           },
         );
+      } else if (SPRITES_PERSONAGENS[personagem.id]) {
+        const sprite = SPRITES_PERSONAGENS[personagem.id];
+        this.load.spritesheet("personagem-runner-sheet", "/img/" + sprite.arquivo, {
+          frameWidth: sprite.frameWidth,
+          frameHeight: sprite.frameHeight,
+        });
       } else if (personagem.imagem) {
         this.load.image("personagem", personagem.imagem);
       }
@@ -121,6 +132,19 @@ function criarCena({ personagem, energiaInicial, callbacks, Phaser }) {
         this.jogador = this.add.sprite(PISTAS[this.indicePista], ALTURA - 118, "personagem-runner", 0);
         this.jogador.setScale(Math.min(68 / this.jogador.width, 84 / this.jogador.height));
         this.jogador.play(chaveAnimacao);
+      } else if (SPRITES_PERSONAGENS[personagem.id] && this.textures.exists("personagem-runner-sheet")) {
+        const sprite = SPRITES_PERSONAGENS[personagem.id];
+        if (!this.anims.exists(sprite.animacao)) {
+          this.anims.create({
+            key: sprite.animacao,
+            frames: this.anims.generateFrameNumbers("personagem-runner-sheet", { start: 0, end: sprite.frames - 1 }),
+            frameRate: 9,
+            repeat: -1,
+          });
+        }
+        this.jogador = this.add.sprite(PISTAS[this.indicePista], ALTURA - 118, "personagem-runner-sheet", 0);
+        this.jogador.setScale(Math.min(68 / this.jogador.width, 84 / this.jogador.height));
+        this.jogador.play(sprite.animacao);
       } else if (this.textures.exists("personagem")) {
         this.jogador = this.add.image(PISTAS[this.indicePista], ALTURA - 118, "personagem");
         this.jogador.setScale(Math.min(68 / this.jogador.width, 84 / this.jogador.height));
